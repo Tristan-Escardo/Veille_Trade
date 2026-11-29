@@ -48,6 +48,7 @@ h1,h2,h3{margin:0;font-family:var(--d);letter-spacing:-.015em;line-height:1.12;t
 .btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pill{font:600 .68rem var(--m);letter-spacing:.03em;border-radius:99px;padding:1px 7px;background:var(--s2);color:var(--muted);white-space:nowrap}
 .pill.hot{background:var(--hot-soft);color:var(--hot)} .pill.ok{background:var(--up-soft);color:var(--up)}
+.pill.off{background:var(--accent-soft);color:var(--accent)}
 
 /* ---- barre du haut ---- */
 .topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
@@ -190,6 +191,22 @@ footer{margin:32px 0 calc(40px + env(safe-area-inset-bottom,0px));font-size:.8re
 .savebar{position:sticky;bottom:0;z-index:5;background:var(--bg);padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid var(--line)}
 .msg{font-size:.86rem;color:var(--muted)}
 .msg.ok{color:var(--up)} .msg.err{color:var(--down)}
+/* ---- tutoriel ---- */
+.help{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:25;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:700 .95rem var(--d);cursor:pointer;opacity:.7;box-shadow:var(--shadow);transition:opacity .15s,transform .15s}
+.help:hover,.help:focus-visible{opacity:1;transform:scale(1.06);color:var(--accent)}
+.tour{position:fixed;inset:0;z-index:50}
+.tour .veil{position:absolute;inset:0}
+.spot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,12,20,.62);transition:all .25s ease;pointer-events:none;outline:2px solid var(--accent);outline-offset:2px}
+.spot.none{width:0!important;height:0!important;left:50%!important;top:40%!important;outline:none}
+.tip{position:fixed;width:min(360px,calc(100vw - 24px));background:var(--surface);color:var(--fg);border-radius:14px;padding:16px 16px 12px;box-shadow:0 18px 50px -12px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:8px;transition:top .25s ease,left .25s ease}
+.tip .step{margin:0;font:600 .72rem var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tip h3{font-size:1.12rem;font-weight:800}
+.tip p{margin:0;font-size:.92rem;line-height:1.5;color:var(--muted)}
+.tip .dots{display:flex;gap:5px;margin-right:auto}
+.tip .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.tip .dots i.on{background:var(--accent)}
+.tip .row{margin-top:6px;justify-content:flex-end}
+@media (max-width:560px){.tip{left:12px!important;right:12px;width:auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -216,7 +233,7 @@ footer{margin:32px 0 calc(40px + env(safe-area-inset-bottom,0px));font-size:.8re
     <div class="sec-t"><h2>Tes entreprises</h2><span id="coursNote"></span></div>
     <div class="cards" id="cards" role="group" aria-label="Entreprises"></div>
 
-    <div class="sec-t"><h2>À la une</h2><span>Infos importantes des dernières 24 h</span></div>
+    <div class="sec-t"><h2>À la une</h2><span>Annonces officielles et infos importantes des dernières 24 h</span></div>
     <div class="une" id="une"></div>
 
     <div class="sec-t"><h2>Les mots du moment</h2><span>Ce qui revient le plus depuis 24 h</span></div>
@@ -308,12 +325,24 @@ footer{margin:32px 0 calc(40px + env(safe-area-inset-bottom,0px));font-size:.8re
       <div class="savebar">
         <button class="btn primary" id="save" type="button" disabled>Enregistrer</button>
         <a class="btn ghost" href="#">Retour aux infos</a>
+        <button class="btn ghost" id="replay" type="button">Revoir le tutoriel</button>
         <span class="msg" id="saveMsg"></span>
       </div>
     </div>
   </section>
 </div>
 <button class="fresh" id="fresh" type="button" hidden></button>
+<button class="help" id="help" type="button" aria-label="Revoir le tutoriel" title="Revoir le tutoriel">?</button>
+<div class="tour" id="tour" hidden>
+  <div class="veil" id="veil"></div>
+  <div class="spot" id="spot"></div>
+  <div class="tip" id="tip" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+    <p class="step" id="tStep"></p>
+    <h3 id="tTitle"></h3>
+    <p id="tText"></p>
+    <div class="row"><span class="dots" id="tDots"></span><button class="btn ghost" id="tSkip" type="button">Passer</button><button class="btn" id="tPrev" type="button">Précédent</button><button class="btn primary" id="tNext" type="button">Suivant</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (()=>{
@@ -481,10 +510,10 @@ function renderCards(arts){const box=$('#cards');box.replaceChildren();const h24
         const t=el('span','trend '+(ratio>=1.3?'up':ratio<=.7?'down':''),lab);t.title='24 dernières heures comparées à la moyenne des jours précédents';buzz.append(t)}}
     const last=el('div','co-last',mine[0]?titreDe(mine[0]):'Aucun article récent');
     b.append(head,pr,buzz,last);b.onclick=()=>{state.co=state.co===c.nom?'':c.nom;prefs.co=state.co;savePrefs();state.limit=100;render();if(state.co)$('#bar').scrollIntoView({behavior:'smooth',block:'start'})};box.append(b)}}
-function renderUne(arts){const box=$('#une');box.replaceChildren();const top=arts.filter(a=>a.important&&a.date>=H24()&&(!state.co||a.co===state.co)).slice(0,4);
+function renderUne(arts){const box=$('#une');box.replaceChildren();const top=arts.filter(a=>(a.important||a.officiel)&&a.date>=H24()&&(!state.co||a.co===state.co)).sort((x,y)=>(y.officiel?1:0)-(x.officiel?1:0)||(x.date<y.date?1:-1)).slice(0,4);
   if(!top.length){box.append(el('div','empty-une','Aucune info importante sur les dernières 24 h'+(state.co?' pour '+state.co:'')+'. Tout est calme.'));return}
   for(const a of top){const l=el('a');const u=safeUrl(a.lien);if(u){l.href=u;l.target='_blank';l.rel='noopener noreferrer'}l.style.setProperty('--c',colors[a.co]);
-    const k=el('div','k');k.append(el('i'),a.co+' · '+(a.mot||'important'));l.append(k,el('div','tt',titreDe(a)));if(showTr()&&a.titre_fr)l.append(el('div','vo','🇬🇧 '+a.titre));
+    const k=el('div','k');k.append(el('i'),a.co+' · '+(a.officiel?'📢 officiel':(a.mot||'important')));l.append(k,el('div','tt',titreDe(a)));if(showTr()&&a.titre_fr)l.append(el('div','vo','🇬🇧 '+a.titre));
     l.append(el('div','s',(a.source||'?')+' · '+rel(a.date)));l.addEventListener('click',()=>markRead(a.id));box.append(l)}}
 const STOP=new Set(norm(`le la les des du de un une et est sur pour dans avec au aux par ce cette ces qui que quoi ses son sa leur leurs plus pas ne sont été être fait face après selon vers chez sans entre comment pourquoi quand mais ou donc car tout tous très bien encore aussi déjà comme alors avant depuis contre sous elle il ils elles nous vous on lui leur dont cet faut peut veut doit va vont a ont avoir être sera fin jour jours semaine mois année ans an fois cours action actions bourse prix titre marché marchés hausse baisse nouveau nouvelle nouveaux premier première deux trois 000 the of and to in for on with is are its as at by from this that will after over new says how why what can could would has have be been was were than into about their your more stock stocks shares share price market markets news report reports just now here says said year week day today amid ahead could may might first vs via est-ce`).split(/\s+/));
 function renderWords(arts){const box=$('#words');box.replaceChildren();const h24=H24();const cnt=new Map();
@@ -495,7 +524,7 @@ function renderWords(arts){const box=$('#words');box.replaceChildren();const h24
   const mx=top[0][1];for(const [w,n] of top){const b=el('button','word'+(n>=mx*.66?' w3':n>=mx*.4?' w2':''));b.type='button';b.append(w.charAt(0).toUpperCase()+w.slice(1),el('span',null,String(n)));
     b.setAttribute('aria-pressed',norm(state.q)===w);b.onclick=()=>{state.q=norm(state.q)===w?'':w;$('#q').value=state.q;state.limit=100;render();$('#bar').scrollIntoView({behavior:'smooth',block:'start'})};box.append(b)}}
 function markRead(id){if(!id||lus.has(id))return;lus.add(id);const arr=[...lus].slice(-2000);lus=new Set(arr);store.set(LS_LU,JSON.stringify(arr));for(const li of $$('li.item[data-id="'+CSS.escape(id)+'"]'))li.classList.add('lu')}
-function toggleFav(a,btn){if(favs[a.id]){delete favs[a.id];btn.classList.remove('on');toast('Retiré des favoris')}else{favs[a.id]={id:a.id,titre:a.titre,titre_fr:a.titre_fr||null,lien:a.lien,source:a.source,date:a.date,co:a.co,langue:a.langue,important:!!a.important,mot:a.mot||null};btn.classList.add('on');toast('Ajouté aux favoris ★')}
+function toggleFav(a,btn){if(favs[a.id]){delete favs[a.id];btn.classList.remove('on');toast('Retiré des favoris')}else{favs[a.id]={id:a.id,titre:a.titre,titre_fr:a.titre_fr||null,lien:a.lien,source:a.source,date:a.date,co:a.co,langue:a.langue,important:!!a.important,mot:a.mot||null,officiel:!!a.officiel};btn.classList.add('on');toast('Ajouté aux favoris ★')}
   store.set(LS_FAV,JSON.stringify(favs));if(state.kind==='fav')render()}
 async function share(a){const u=safeUrl(a.lien);if(!u)return;const titre=titreDe(a);
   if(navigator.share){try{await navigator.share({title:titre,text:titre+' ('+a.co+')',url:u});return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -520,7 +549,7 @@ function renderFeed(arts){
     const w=el('div','when');const ago=el('span','ago',court(a.date));ago.dataset.d=a.date;w.append(el('span','hm',hm(a.date)),ago);
     const body=el('div','body');const t=el('a','t',tr?a.titre_fr:a.titre);const u=safeUrl(a.lien);if(u){t.href=u;t.target='_blank';t.rel='noopener noreferrer'}t.addEventListener('click',()=>markRead(a.id));body.append(t);
     if(tr)body.append(el('div','vo','🇬🇧 '+a.titre));
-    const meta=el('div','meta');meta.append(el('span','tag',a.co),el('span',null,a.source||'Source inconnue'));
+    const meta=el('div','meta');meta.append(el('span','tag',a.co),el('span',null,a.source||'Source inconnue'));if(a.officiel)meta.append(el('span','pill off','📢 officiel'));
     if(tr)meta.append(el('span','pill','trad. auto'));else if(a.langue==='en')meta.append(el('span','pill','EN'));
     if(a.important)meta.append(el('span','pill hot','Important · '+(a.mot||'')));if(isNew(a))meta.append(el('span','dotnew','● nouveau'));body.append(meta);
     const acts=el('div','acts');const st=el('button','ic'+(favs[a.id]?' on':''));st.type='button';st.innerHTML=ICON_STAR;st.setAttribute('aria-label','Favori');st.onclick=()=>toggleFav(a,st);
@@ -543,7 +572,46 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pagehide',markSeen);
 setInterval(()=>{if(document.visibilityState==='visible'&&location.hash!=='#reglages')load(false)},3*60*1000);
 setInterval(()=>{if(data){setLive(data.maj);for(const s of $$('.when .ago'))s.textContent=court(s.dataset.d)}},60*1000);
-loadSettingsPublic();load(true);route();
+/* ---------- tutoriel interactif ---------- */
+const TUTO_VU='veille-tuto-v1';
+const ETAPES=[
+  {t:'Bienvenue dans ta veille 👋',x:'Toutes les 10 minutes, la veille lit l\'actualité de tes entreprises, en français et en anglais, et t\'alerte sur Telegram et ntfy quand une info importante tombe. Voici l\'appli en une minute.'},
+  {s:'#live',t:'En direct',x:'Ce point indique la fraîcheur des données : vert quand la dernière mise à jour a moins de 20 minutes, orange au-delà, rouge si la veille ne tourne plus.'},
+  {s:'#cards',t:'Tes entreprises',x:'Pour chacune : le cours (différé), sa variation, le nombre d\'articles en 24 h et la tendance du « buzz ». Le badge orange compte les infos importantes. Touche une carte pour ne voir qu\'elle, touche-la à nouveau pour tout revoir.'},
+  {s:'#une',t:'À la une',x:'Les infos importantes des dernières 24 h, repérées par des mots-clés : résultats, rachat, procès, enquête, changement de dirigeant…'},
+  {s:'#words',t:'Les mots du moment',x:'Les sujets qui reviennent le plus depuis 24 h. Touche un mot pour filtrer le fil.'},
+  {s:'#bar',t:'Chercher et filtrer',x:'Cherche un mot (raccourci : touche /), n\'affiche que les infos importantes ou tes favoris, et choisis la langue.'},
+  {s:'#feed .item',t:'Un article',x:'Le titre ouvre l\'article d\'origine. Pour un article anglais, la traduction automatique est en gras et le titre d\'origine dessous. ★ le garde en favori, la flèche le partage. Un article lu devient gris, et « officiel » signale une annonce de l\'entreprise elle-même.'},
+  {s:'#toSettings',t:'Réglages',x:'Mets les alertes en pause, passe en résumé à heures fixes, choisis la langue ou des critères plus stricts par entreprise. La première fois, la page t\'explique comment la connecter à GitHub.'},
+  {s:'#help',t:'C\'est tout !',x:'Tu peux revoir ce tutoriel quand tu veux avec ce petit bouton.',fin:true},
+];
+let etape=0,etapes=[];
+function tutoPlace(){const e=etapes[etape];if(!e)return;const spot=$('#spot'),tip=$('#tip');const cible=e.s&&document.querySelector(e.s);
+  const vw=innerWidth,vh=innerHeight,m=12;
+  if(!cible){spot.classList.add('none');tip.style.left=Math.max(m,(vw-tip.offsetWidth)/2)+'px';tip.style.top=Math.max(m,(vh-tip.offsetHeight)/2)+'px';return}
+  spot.classList.remove('none');const r=cible.getBoundingClientRect();const pad=6;
+  const top=Math.max(4,r.top-pad),left=Math.max(4,r.left-pad),bas=Math.min(vh-4,r.bottom+pad),droite=Math.min(vw-4,r.right+pad);
+  Object.assign(spot.style,{top:top+'px',left:left+'px',width:(droite-left)+'px',height:(bas-top)+'px'});
+  const h=tip.offsetHeight,w=tip.offsetWidth;let y=bas+m;if(y+h>vh-m)y=top-h-m;if(y<m)y=Math.min(vh-h-m,Math.max(m,bas+m));
+  tip.style.top=y+'px';tip.style.left=Math.min(vw-w-m,Math.max(m,left))+'px'}
+function tutoMontre(i){etape=i;const e=etapes[i];if(!e){tutoFin();return}
+  const cible=e.s&&document.querySelector(e.s);
+  if(cible&&!/^#(live|toSettings|help)$/.test(e.s)){const r=cible.getBoundingClientRect();const haut=Math.min(r.height,innerHeight*.5);window.scrollTo({top:Math.max(0,scrollY+r.top-(innerHeight-haut)/2+(innerHeight>700?-60:0)),behavior:'auto'})}
+  $('#tStep').textContent='Étape '+(i+1)+' sur '+etapes.length;$('#tTitle').textContent=e.t;$('#tText').textContent=e.x;
+  const dots=$('#tDots');dots.replaceChildren(...etapes.map((_,k)=>el('i',k===i?'on':null)));
+  $('#tPrev').hidden=i===0;$('#tSkip').hidden=!!e.fin;$('#tNext').textContent=e.fin?'C\'est parti':i===0?'Commencer':'Suivant';
+  requestAnimationFrame(()=>{tutoPlace();$('#tNext').focus({preventScroll:true})})}
+function tutoDebut(){if(location.hash==='#reglages'){location.hash='';}
+  etapes=ETAPES.filter(e=>!e.s||document.querySelector(e.s));$('#tour').hidden=false;document.body.style.overflow='hidden';tutoMontre(0)}
+function tutoFin(){$('#tour').hidden=true;document.body.style.overflow='';store.set(TUTO_VU,'1');window.scrollTo({top:0,behavior:'auto'})}
+$('#tNext').onclick=()=>tutoMontre(etape+1);$('#tPrev').onclick=()=>tutoMontre(Math.max(0,etape-1));$('#tSkip').onclick=tutoFin;$('#veil').onclick=()=>{};
+$('#help').onclick=()=>setTimeout(tutoDebut,location.hash==='#reglages'?250:0);
+$('#replay').onclick=()=>{location.hash='';setTimeout(tutoDebut,250)};
+document.addEventListener('keydown',e=>{if($('#tour').hidden)return;if(e.key==='Escape')tutoFin();else if(e.key==='ArrowRight')tutoMontre(etape+1);else if(e.key==='ArrowLeft')tutoMontre(Math.max(0,etape-1))});
+addEventListener('resize',()=>{if(!$('#tour').hidden)tutoPlace()});
+const premiereVisite=()=>{if(!store.get(TUTO_VU,null)&&location.hash!=='#reglages'&&data)setTimeout(tutoDebut,700)};
+
+loadSettingsPublic();load(true).then(premiereVisite);route();
 })();
 </script>
 </body>

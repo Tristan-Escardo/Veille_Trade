@@ -17,6 +17,14 @@ Bouton **Réglages** en haut de la page web (adresse directe : https://tristan-e
 
 Pour enregistrer, la page a besoin d'une clé GitHub limitée à ce dépôt (permission *Contents : Read and write*). La page explique comment la créer. La clé reste dans le navigateur de l'appareil et n'est envoyée qu'à GitHub. Les réglages sont stockés dans `docs/reglages.json`.
 
+## Sources officielles
+
+En plus de Google Actualités, la veille lit les annonces des entreprises elles-mêmes (champ `officiel` dans `config.toml`) : salle de presse d'Apple (français et anglais), communiqués de Nvidia, page des communiqués d'Airbus, et les pages de TotalEnergies, LVMH et Anthropic repérées par Google Actualités. Un communiqué de salle de presse déclenche toujours une alerte, marquée « 📢 officiel ».
+
+## Tutoriel
+
+La page présente un tutoriel à la première visite. Le bouton « ? » en bas à droite le relance.
+
 ## Modifier la liste des entreprises ou les mots-clés
 
 Ouvre `config.toml` sur GitHub, clique sur le crayon, modifie, puis « Commit changes ». La veille se relance aussitôt.

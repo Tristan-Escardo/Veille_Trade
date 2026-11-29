@@ -18,6 +18,10 @@
 #                   "aucune"      = seulement sur la page web
 #   cours         : (facultatif) lien vers la page du cours de bourse
 #   symbole       : (facultatif) symbole Yahoo Finance, pour afficher le cours dans la page (ex. AAPL, MC.PA)
+#   officiel      : (facultatif) sources de l'entreprise elle-même, les plus rapides :
+#                     "flux URL"        flux RSS de sa salle de presse (chaque communiqué déclenche une alerte)
+#                     "page URL MOTIF"  page de communiqués : chaque nouveau lien contenant MOTIF déclenche une alerte
+#                     "site DOMAINE"    articles de son site repérés par Google Actualités (alerte si important)
 #
 # Écriture des mots : majuscules et accents sont ignorés ; « licenci* » accepte toutes les fins
 # (licencie, licenciements…). Pour ajouter une entreprise, copie un bloc complet et change les valeurs.
@@ -95,6 +99,7 @@ exclure = ["CAF", "AFCON", "Confederation Cup", "Champions League", "Coupe de la
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/TTE:EPA"
 symbole = "TTE.PA"
+officiel = ["site totalenergies.com"]
 
 [[entreprise]]
 nom = "LVMH"
@@ -103,6 +108,7 @@ doit_contenir = ["LVMH", "Louis Vuitton", "Dior", "Arnault", "Moët", "Hennessy"
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/MC:EPA"
 symbole = "MC.PA"
+officiel = ["site lvmh.com"]
 
 [[entreprise]]
 nom = "Airbus"
@@ -112,6 +118,7 @@ exclure = ["Cymru Premier", "Airbus UK", "Broughton", "football", "échecs", "Ce
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/AIR:EPA"
 symbole = "AIR.PA"
+officiel = ["page https://www.airbus.com/en/newsroom/press-releases /en/newsroom/press-releases/20", "site airbus.com"]
 
 [[entreprise]]
 nom = "Apple"
@@ -121,6 +128,7 @@ exclure = ["deals", "gift card", "carte cadeau", "reconditionné*"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/AAPL:NASDAQ"
 symbole = "AAPL"
+officiel = ["flux https://www.apple.com/fr/newsroom/rss-feed.rss", "flux https://www.apple.com/newsroom/rss-feed.rss"]
 
 [[entreprise]]
 nom = "Nvidia"
@@ -129,6 +137,7 @@ doit_contenir = ["Nvidia", "NVDA", "Jensen Huang"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/NVDA:NASDAQ"
 symbole = "NVDA"
+officiel = ["flux https://nvidianews.nvidia.com/releases.xml"]
 
 [[entreprise]]
 nom = "Anthropic"
@@ -137,6 +146,7 @@ doit_contenir = ["Anthropic", "Claude", "Amodei"]
 alertes = "importantes"
 # Symbole à confirmer : il n'est affiché que si Yahoo Finance le rattache bien à Anthropic.
 symbole = "ANT"
+officiel = ["site anthropic.com"]
 
 [[entreprise]]
 nom = "Bitcoin"

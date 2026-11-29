@@ -170,6 +170,124 @@ def chercher(recherche: str, langue: str) -> list[dict]:
     return lire_flux(telecharger(url), langue)
 
 
+# ───────────────────────── sources officielles ─────────────────────────
+# Dans config.toml, « officiel » liste les sources de l'entreprise elle-même :
+#   "flux URL"         flux RSS ou Atom (salle de presse)
+#   "page URL MOTIF"   page de communiqués : chaque nouveau lien contenant MOTIF est une annonce
+#   "site DOMAINE"     Google Actualités limité au site officiel
+
+def _texte(el) -> str:
+    return re.sub(r"\s+", " ", "".join(el.itertext()) if el is not None else "").strip()
+
+
+def lire_flux_officiel(xml_bytes: bytes, defaut_source: str) -> list[dict]:
+    """Lit un flux RSS ou Atom, quel que soit son espace de noms."""
+    racine = ET.fromstring(xml_bytes)
+    local = lambda e: e.tag.split("}")[-1]  # noqa: E731
+    titre_flux = next((_texte(e) for e in racine if local(e) == "title"), "")
+    if not titre_flux:
+        canal = next((e for e in racine if local(e) == "channel"), None)
+        titre_flux = next((_texte(e) for e in (canal if canal is not None else []) if local(e) == "title"), "")
+    source = titre_flux or defaut_source
+    articles = []
+    for item in (e for e in racine.iter() if local(e) in ("item", "entry")):
+        champs = {local(c): c for c in item}
+        titre = html.unescape(_texte(champs.get("title")))
+        lien_el = champs.get("link")
+        lien = ""
+        if lien_el is not None:
+            lien = (lien_el.get("href") or _texte(lien_el)).strip()
+        for c in item:
+            if local(c) == "link" and c.get("rel", "alternate") == "alternate" and c.get("href"):
+                lien = c.get("href").strip()
+                break
+        date = MAINTENANT
+        for cle in ("pubDate", "published", "updated", "date"):
+            if cle in champs and _texte(champs[cle]):
+                brut = _texte(champs[cle])
+                try:
+                    date = parsedate_to_datetime(brut)
+                except (TypeError, ValueError):
+                    try:
+                        date = datetime.fromisoformat(brut.replace("Z", "+00:00"))
+                    except ValueError:
+                        continue
+                if date.tzinfo is None:
+                    date = date.replace(tzinfo=timezone.utc)
+                break
+        if titre and lien.startswith("http"):
+            articles.append({"titre": titre, "source": source, "lien": lien,
+                             "date": min(date, MAINTENANT).astimezone(timezone.utc).isoformat(timespec="seconds")})
+    return articles
+
+
+def lire_page_officielle(page: bytes, url: str, motif: str) -> dict[str, str]:
+    """Liens d'une page de communiqués : {adresse absolue: titre}."""
+    liens: dict[str, str] = {}
+    for href, interieur in re.findall(r'<a\s[^>]*?href="([^"#]+)"[^>]*>(.*?)</a>', page.decode("utf-8", "ignore"),
+                                      flags=re.S | re.I):
+        if motif not in href:
+            continue
+        absolu = urllib.parse.urljoin(url, html.unescape(href))
+        texte = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", interieur))).strip()
+        if len(texte) < 15:  # « Lire la suite », image… : on reconstruit un titre à partir de l'adresse
+            slug = absolu.rstrip("/").rsplit("/", 1)[-1]
+            slug = re.sub(r"^\d{4}-\d{2}-", "", slug)
+            texte = slug.replace("-", " ").strip().capitalize()
+        if len(texte) > len(liens.get(absolu, "")):
+            liens[absolu] = texte
+    return liens
+
+
+def recuperer_officiel(ent: dict, langues: list[str], etat: dict) -> tuple[list[dict], set[str]]:
+    """Renvoie (articles officiels, sources vues pour la première fois)."""
+    nom = str(ent.get("nom", "")).strip()
+    articles, nouvelles_sources = [], set()
+    connues = etat.setdefault("sources", [])
+    pages = etat.setdefault("pages", {})
+    for ligne in ent.get("officiel", []) or []:
+        morceaux = str(ligne).split()
+        if len(morceaux) < 2:
+            continue
+        genre, cible = morceaux[0].lower(), morceaux[1]
+        cle_source = f"{nom}|{genre}|{cible}"
+        if cle_source not in connues:
+            nouvelles_sources.add(cle_source)
+        try:
+            if genre == "flux":
+                trouves = lire_flux_officiel(telecharger(cible), nom + " (officiel)")
+                for a in trouves:
+                    a.update(canal="flux", cle_source=cle_source)
+            elif genre == "page" and len(morceaux) >= 3:
+                liens = lire_page_officielle(telecharger(cible), cible, morceaux[2])
+                deja = set(pages.get(cible, []))
+                trouves = []
+                if cible in pages:  # au premier passage, on mémorise seulement les liens existants
+                    for lien, titre in liens.items():
+                        if lien not in deja:
+                            trouves.append({"titre": titre, "source": nom + " (officiel)", "lien": lien,
+                                            "date": MAINTENANT.isoformat(timespec="seconds"),
+                                            "canal": "page", "cle_source": cle_source})
+                pages[cible] = (list(deja | set(liens)))[-400:]
+            elif genre == "site":
+                trouves = []
+                for langue in langues:
+                    for a in chercher(f"site:{cible}", langue):
+                        a.update(canal="site", cle_source=cle_source)
+                        trouves.append(a)
+            else:
+                continue
+            for a in trouves:
+                a["officiel"] = True
+                a["langue"] = detecter_langue(a["titre"], a.get("langue") or "en")
+            articles += trouves
+            if trouves:
+                log(f"   {nom} officiel ({genre}) : {len(trouves)} élément(s), ex. « {trouves[0]['titre'][:80]} »")
+        except Exception as e:  # noqa: BLE001
+            log(f"⚠ {nom} officiel ({genre} {cible}) : {type(e).__name__} {str(e)[:150]}")
+    return articles, nouvelles_sources
+
+
 # ───────────────────────── tri ─────────────────────────
 
 class Filtre:
@@ -338,7 +456,7 @@ def alerter(nouveaux: dict[str, list[dict]], reglages: dict, resume: str | None 
         lignes = [f"📰 <b>{html.escape(nom)}</b>"]
         for a in montres:
             titre, est_trad = titre_affiche(a, traduit)
-            mention = ", trad. auto" if est_trad else ""
+            mention = (", trad. auto" if est_trad else "") + (", 📢 officiel" if a.get("officiel") else "")
             lignes.append(
                 f"• <a href=\"{html.escape(a['lien'], quote=True)}\">{html.escape(titre)}</a>"
                 f" <i>({html.escape(a['source'] or '?')}, {heure_paris(a['date'])}{mention})</i>")
@@ -492,8 +610,8 @@ def distribuer(candidats: dict[str, list[dict]], etat: dict, reglages: dict, app
     for nom, arts in candidats.items():
         file = attente.setdefault(nom, [])
         deja = {a["id"] for a in file}
-        file.extend({k: a[k] for k in ("id", "titre", "titre_fr", "langue", "source", "lien", "date", "important")
-                     if k in a}
+        file.extend({k: a[k] for k in ("id", "titre", "titre_fr", "langue", "source", "lien", "date", "important",
+                                       "officiel") if k in a}
                     for a in arts if a["id"] not in deja)
         del file[:-40]
     creneau = dernier_creneau(app["heures_resume"])
@@ -711,12 +829,14 @@ def main() -> int:
             except Exception as e:  # noqa: BLE001
                 erreurs += 1
                 log(f"⚠ {nom} [{langue}] : {e}")
+        officiels, sources_neuves = recuperer_officiel(ent, langues, etat)
+        recus = officiels + recus  # à titre égal, la version officielle est gardée
 
         # Les articles déjà stockés repassent dans le filtre : un changement de réglage s'applique tout de suite.
         existants = {}
         for a in stock.get(nom, []):
             a["langue"] = detecter_langue(a["titre"], a.get("langue", "fr"))
-            if a.get("langue") in langues and filtre.garder(a):
+            if a.get("langue") in langues and (a.get("canal") in ("flux", "page") or filtre.garder(a)):
                 filtre.marquer(a)
                 existants[a["id"]] = a
         titres_vus = {cle_titre(a["titre"]) for a in existants.values()}
@@ -727,8 +847,11 @@ def main() -> int:
             a["id"] = identifiant(nom, a["titre"])
             cle = cle_titre(a["titre"])
             if a["id"] in existants or cle in titres_vus:
+                if a.get("officiel") and a["id"] in existants:
+                    existants[a["id"]]["officiel"] = True  # déjà vu ailleurs : on le marque officiel
                 continue
-            if not filtre.garder(a):
+            communique = a.get("canal") in ("flux", "page")
+            if not communique and not filtre.garder(a):
                 ecartes += 1
                 continue
             titres_vus.add(cle)
@@ -748,11 +871,14 @@ def main() -> int:
         if not premiere_fois and nom in connues and mode != "aucune":
             choisis = [a for a in frais
                        if MAINTENANT - datetime.fromisoformat(a["date"]) <= age_alerte
-                       and (mode == "toutes" or a.get("important"))]
+                       and a.get("cle_source") not in sources_neuves
+                       and (mode == "toutes" or a.get("important") or a.get("canal") in ("flux", "page"))]
             if choisis:
                 a_signaler[nom] = choisis
         for a in frais:
             vus[a["id"]] = MAINTENANT.isoformat(timespec="seconds")
+            a.pop("cle_source", None)
+        etat["sources"] = sorted(set(etat.get("sources", [])) | sources_neuves)
         log(f"{nom} : {len(recus)} reçus, {ecartes} écartés par les filtres, {len(frais)} nouveaux, "
             f"{len(garde)} gardés dont {sum(1 for a in garde if a['important'])} importants")
 
@@ -789,6 +915,8 @@ def main() -> int:
         "en_attente": etat.get("en_attente", {}),
         "dernier_resume": etat.get("dernier_resume"),
         "alertes_recentes": etat.get("alertes_recentes", []),
+        "sources": etat.get("sources", []),
+        "pages": etat.get("pages", {}),
         "dernier_passage": MAINTENANT.isoformat(timespec="seconds"),
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
