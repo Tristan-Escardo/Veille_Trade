@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ma veille boursière</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232944BE'/%3E%3Cpath d='M8 21h16M8 15h16M8 9h10' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Mise en page : un fil d'actualités sur une colonne de lecture, filtres collants en haut. */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --s2:#E6EAF1; --line:#D3D9E3; --fg:#141B2B; --muted:#5A6479;
+  --accent:#2944BE; --accent-soft:#E0E6FA; --hot:#B4461B; --hot-soft:#FBE7DC; --new:#1F7A55;
+  --c0:#2944BE; --c1:#B06F12; --c2:#A13E8C; --c3:#11815C; --c4:#C03838; --c5:#2B7A9C; --c6:#6B4FC9; --c7:#5D6B14;
+  --f:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,sans-serif; --m:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0E131C; --surface:#151C28; --s2:#1C2534; --line:#2A3446; --fg:#E6EAF2; --muted:#96A2B8;
+  --accent:#90A4FF; --accent-soft:#1F2A50; --hot:#FF9A6B; --hot-soft:#3A2015; --new:#4CCB96;
+  --c0:#90A4FF; --c1:#E3AA4E; --c2:#E584CC; --c3:#4CCB96; --c4:#F47D76; --c5:#6CC3E6; --c6:#B59CFF; --c7:#C3D25A;
+  color-scheme:dark}}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.5 var(--f);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+header.top{padding-top:calc(28px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px}
+.eyebrow{font:600 .72rem/1 var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{margin:0;font-size:clamp(1.6rem,1.2rem + 2vw,2.2rem);font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.status{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--muted);font-size:.88rem}
+.status b{color:var(--fg);font-weight:600}
+.newcount{color:var(--new);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:7px;padding:6px 11px;font:600 .82rem var(--f);cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line);margin-top:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=search]{flex:1;min-width:180px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:8px 11px;font:inherit}
+.seg{display:inline-flex;background:var(--s2);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:var(--muted);font:600 .8rem var(--f);padding:5px 10px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:99px;padding:5px 11px;font:600 .82rem var(--f);cursor:pointer;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--muted))}
+.chip .n{font:500 .74rem var(--m);color:var(--muted)}
+.chip .h{font:600 .7rem var(--m);color:var(--hot);background:var(--hot-soft);border-radius:99px;padding:0 6px}
+.chip[aria-pressed=true]{border-color:var(--fg);background:var(--fg);color:var(--bg)}
+.chip[aria-pressed=true] .n{color:inherit;opacity:.75}
+.toggle{display:inline-flex;align-items:center;gap:7px;font:600 .82rem var(--f);color:var(--muted);cursor:pointer;user-select:none}
+.toggle input{accent-color:var(--hot);width:16px;height:16px}
+.focus{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:.86rem;color:var(--muted);padding:12px 0 0}
+.focus a{color:var(--accent);font-weight:600;text-decoration:none}
+.day{margin:22px 0 6px;font:600 .74rem var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.item{display:grid;grid-template-columns:4px minmax(0,1fr);border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .rail{background:var(--c,var(--muted))}
+.item .body{padding:12px 14px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.item .t{font-weight:600;font-size:1rem;line-height:1.38;text-decoration:none;overflow-wrap:anywhere}
+.item .t:hover{color:var(--accent);text-decoration:underline}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:.8rem;color:var(--muted)}
+.tag{font:600 .74rem var(--m);color:var(--c,var(--muted))}
+.pill{font:600 .68rem var(--m);letter-spacing:.03em;border-radius:99px;padding:1px 7px;background:var(--s2);color:var(--muted)}
+.pill.hot{background:var(--hot-soft);color:var(--hot)}
+.pill.new{background:transparent;color:var(--new);padding:0}
+.pill.new::before{content:"●";margin-right:4px}
+.empty{background:var(--surface);border:1.5px dashed var(--line);border-radius:12px;padding:26px;margin-top:22px;color:var(--muted)}
+.empty b{color:var(--fg)}
+.more{display:block;margin:18px auto 0}
+footer{margin-top:28px;font-size:.8rem;color:var(--muted);line-height:1.5}
+footer a{color:var(--accent)}
+@media (max-width:560px){.item .t{font-size:.96rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Veille boursière</p>
+    <h1>Les dernières infos sur mes entreprises</h1>
+    <div class="status"><span id="maj">Chargement…</span><span class="newcount" id="newcount"></span><button class="btn" id="readAll" type="button" hidden>Tout marquer comme lu</button></div>
+  </header>
+
+  <div class="bar">
+    <div class="row">
+      <input type="search" id="q" placeholder="Chercher dans les titres…" aria-label="Chercher dans les titres">
+      <div class="seg" id="lang" role="group" aria-label="Langue">
+        <button type="button" data-l="" aria-pressed="true">Tout</button>
+        <button type="button" data-l="fr" aria-pressed="false">FR</button>
+        <button type="button" data-l="en" aria-pressed="false">EN</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="hot"> Importantes</label>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Entreprises"></div>
+  </div>
+
+  <div class="focus" id="focus" hidden></div>
+  <main id="feed"></main>
+  <button class="btn more" id="more" type="button" hidden>Afficher plus</button>
+
+  <footer>
+    Titres issus de Google Actualités, mis à jour automatiquement toutes les heures. Une info est marquée « importante » quand son titre contient un mot-clé de la liste (résultats, rachat, procès…).
+    Rien ici n'est un conseil d'investissement : vérifie toujours l'article d'origine.
+  </footer>
+</div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const LS='veille-v1';
+let prefs={};try{prefs=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(prefs))}catch(e){}};
+const state={co:prefs.co||'',lang:prefs.lang||'',hot:!!prefs.hot,q:'',limit:120};
+const lastSeen=prefs.seen||null;
+let data=null,colors={};
+
+const rel=iso=>{const s=(Date.now()-new Date(iso))/1000;if(s<60)return"à l'instant";if(s<3600)return'il y a '+Math.round(s/60)+' min';if(s<86400)return'il y a '+Math.round(s/3600)+' h';const d=Math.round(s/86400);return'il y a '+d+' jour'+(d>1?'s':'')};
+const hm=iso=>new Date(iso).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const dayKey=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
+const dayLabel=iso=>{const d=new Date(iso),t=new Date();const y=new Date();y.setDate(t.getDate()-1);
+  if(dayKey(iso)===dayKey(t.toISOString()))return"Aujourd'hui";if(dayKey(iso)===dayKey(y.toISOString()))return'Hier';
+  return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})};
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:null;
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const isNew=a=>lastSeen&&a.vu_le&&a.vu_le>lastSeen;
+
+async function load(){
+  try{
+    const r=await fetch('articles.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    data=await r.json();
+  }catch(e){
+    if(!data){$('#maj').textContent='';const f=$('#feed');f.replaceChildren();const b=el('div','empty');
+      b.append(el('b',null,'Aucune donnée pour l\'instant. '),'La première récupération n\'a pas encore eu lieu. Elle se lance toute seule dans l\'heure, ou tout de suite depuis l\'onglet Actions du dépôt GitHub (« Veille », puis « Run workflow »).');f.append(b)}
+    return;
+  }
+  (data.entreprises||[]).forEach((c,i)=>colors[c.nom]='var(--c'+(i%8)+')');
+  if(state.co&&!(data.entreprises||[]).some(c=>c.nom===state.co))state.co='';
+  render();
+}
+
+function all(){const out=[];for(const c of data.entreprises||[])for(const a of c.articles||[])out.push({...a,co:c.nom});out.sort((x,y)=>x.date<y.date?1:-1);return out}
+
+function render(){
+  const arts=all();
+  $('#maj').replaceChildren('Mis à jour ',el('b',null,rel(data.maj)));
+  const nNew=arts.filter(isNew).length;
+  $('#newcount').textContent=nNew?nNew+' nouvel'+(nNew>1?'les':'le')+' info'+(nNew>1?'s':'')+' depuis ta dernière visite':'';
+  $('#readAll').hidden=!nNew;
+
+  // puces entreprises
+  const chips=$('#chips');chips.replaceChildren();
+  const mk=(nom,label,count,hot)=>{const b=el('button','chip');b.type='button';b.setAttribute('aria-pressed',state.co===nom);if(nom)b.style.setProperty('--c',colors[nom]);
+    if(nom)b.append(el('i'));b.append(label,el('span','n',String(count)));if(hot)b.append(el('span','h','!'+hot));
+    b.onclick=()=>{state.co=state.co===nom?'':nom;prefs.co=state.co;save();state.limit=120;render()};chips.append(b)};
+  mk('','Toutes',arts.length,arts.filter(a=>a.important).length);
+  for(const c of data.entreprises||[])mk(c.nom,c.nom,(c.articles||[]).length,(c.articles||[]).filter(a=>a.important).length);
+
+  // encart entreprise
+  const focus=$('#focus');const sel=(data.entreprises||[]).find(c=>c.nom===state.co);
+  if(sel){focus.hidden=false;focus.replaceChildren(el('span',null,(sel.articles||[]).length+' articles sur '+sel.nom+' · alertes : '+({importantes:'infos importantes',toutes:'toutes les infos',aucune:'désactivées'}[sel.alertes]||sel.alertes)));
+    const u=safeUrl(sel.cours);if(u){const a=el('a',null,'Voir le cours ↗');a.href=u;a.target='_blank';a.rel='noopener';focus.append(a)}}else focus.hidden=true;
+
+  // filtres
+  const q=norm(state.q.trim());
+  const list=arts.filter(a=>(!state.co||a.co===state.co)&&(!state.lang||a.langue===state.lang)&&(!state.hot||a.important)&&(!q||norm(a.titre+' '+a.source).includes(q)));
+  const feed=$('#feed');feed.replaceChildren();
+  if(!list.length){const b=el('div','empty');b.append(el('b',null,'Rien à afficher. '),arts.length?'Aucun article ne correspond à ces filtres.':'Pas encore d\'article récupéré.');feed.append(b)}
+  let ul=null,cur=null;
+  for(const a of list.slice(0,state.limit)){
+    const k=dayKey(a.date);if(k!==cur){cur=k;feed.append(el('h2','day',dayLabel(a.date)));ul=el('ul','list');feed.append(ul)}
+    const li=el('li','item');li.style.setProperty('--c',colors[a.co]);li.append(el('span','rail'));
+    const body=el('div','body');const t=el('a','t',a.titre);const u=safeUrl(a.lien);if(u){t.href=u;t.target='_blank';t.rel='noopener noreferrer'}
+    const meta=el('div','meta');meta.append(el('span','tag',a.co),el('span',null,(a.source||'Source inconnue')+' · '+hm(a.date)),el('span','pill',(a.langue||'').toUpperCase()));
+    if(a.important)meta.append(el('span','pill hot','Important · '+(a.mot||'')));
+    if(isNew(a))meta.append(el('span','pill new','nouveau'));
+    body.append(t,meta);li.append(body);ul.append(li);
+  }
+  $('#more').hidden=list.length<=state.limit;
+}
+
+$('#q').addEventListener('input',e=>{state.q=e.target.value;state.limit=120;if(data)render()});
+$('#hot').checked=state.hot;$('#hot').addEventListener('change',e=>{state.hot=e.target.checked;prefs.hot=state.hot;save();if(data)render()});
+for(const b of document.querySelectorAll('#lang button')){b.setAttribute('aria-pressed',b.dataset.l===state.lang);b.onclick=()=>{state.lang=b.dataset.l;prefs.lang=state.lang;save();
+  for(const x of document.querySelectorAll('#lang button'))x.setAttribute('aria-pressed',x===b);if(data)render()}}
+$('#more').onclick=()=>{state.limit+=120;render()};
+const markSeen=()=>{if(data&&data.maj){prefs.seen=data.maj;save()}};
+$('#readAll').onclick=()=>{markSeen();location.reload()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')markSeen();else load()});
+window.addEventListener('pagehide',markSeen);
+setInterval(()=>{if(document.visibilityState==='visible')load()},10*60*1000);
+load();
+})();
+</script>
+</body>
+</html>

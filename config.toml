@@ -1,0 +1,91 @@
+# ─────────────────────────────────────────────────────────────
+#  VEILLE BOURSIÈRE : liste des entreprises suivies
+#  Modifie ce fichier directement sur GitHub (icône crayon), puis
+#  « Commit changes ». La veille repart aussitôt avec la nouvelle liste.
+# ─────────────────────────────────────────────────────────────
+#
+# Pour chaque entreprise, un bloc [[entreprise]] :
+#   nom        : nom affiché sur la page et dans les alertes
+#   recherche  : ce qui est cherché dans Google Actualités.
+#                Les guillemets imposent l'expression exacte : '"Airbus"'
+#                On peut combiner : '"Société Générale" OR "SocGen"'
+#   alertes    : "importantes" = seulement les infos qui contiennent un mot-clé important (liste plus bas)
+#                "toutes"      = chaque nouvel article (attention, ça peut faire beaucoup)
+#                "aucune"      = seulement sur la page web
+#   cours      : (facultatif) lien vers la page du cours de bourse
+#
+# Pour ajouter une entreprise, copie un bloc complet et change les valeurs.
+# Pour en retirer une, supprime son bloc.
+
+[reglages]
+# "fr" = articles en français, "en" = articles en anglais
+langues = ["fr", "en"]
+# Nombre de jours d'articles gardés sur la page
+jours_conserves = 21
+# Nombre maximum d'articles gardés par entreprise
+articles_max_par_entreprise = 120
+# Nombre maximum d'articles cités par entreprise dans une même alerte
+alertes_max_par_entreprise = 5
+# On n'alerte que sur des articles publiés depuis moins de X heures
+alertes_age_max_heures = 24
+
+# Une info est « importante » si son titre contient l'un de ces mots
+# (majuscules et accents ignorés ; un mot qui finit par * accepte toutes les fins : licenci* = licencie, licenciements…)
+mots_cles_importants = [
+  # français
+  "résultats", "chiffre d'affaires", "bénéfice*", "perte nette", "prévisions", "avertissement", "dividende*",
+  "rachat*", "rachète", "acquisition*", "acquiert", "fusion*", "OPA", "offre publique", "cession", "cède",
+  "introduction en bourse", "levée de fonds", "lève", "valorisation", "enquête", "amende", "sanction*",
+  "procès", "plainte", "condamn*", "PDG", "directeur général", "démission*", "démissionne", "nommé*",
+  "licenci*", "plan social", "grève", "rappel", "cyberattaque", "faillite", "abaisse", "relève",
+  "objectif de cours", "recommandation", "plonge", "s'envole", "dégringole", "bondit", "record", "AMF",
+  # anglais
+  "earnings", "revenue", "profit*", "guidance", "forecast*", "outlook", "dividend*", "buyback*",
+  "acquisition*", "acquire*", "merger", "takeover", "IPO", "funding", "raises", "valuation",
+  "investigation", "probe", "lawsuit", "sues", "sued", "fine*", "antitrust", "CEO", "resign*", "steps down",
+  "appoint*", "layoff*", "job cuts", "recall*", "hack*", "breach", "bankruptcy", "downgrade*", "upgrade*",
+  "price target", "plunge*", "soar*", "surge*", "tumble*", "record high", "SEC", "regulator*",
+  # crypto
+  "ETF", "halving",
+]
+
+[[entreprise]]
+nom = "TotalEnergies"
+recherche = '"TotalEnergies"'
+alertes = "importantes"
+cours = "https://www.google.com/finance/quote/TTE:EPA"
+
+[[entreprise]]
+nom = "LVMH"
+recherche = '"LVMH"'
+alertes = "importantes"
+cours = "https://www.google.com/finance/quote/MC:EPA"
+
+[[entreprise]]
+nom = "Airbus"
+recherche = '"Airbus"'
+alertes = "importantes"
+cours = "https://www.google.com/finance/quote/AIR:EPA"
+
+[[entreprise]]
+nom = "Apple"
+recherche = '"Apple" (action OR iPhone OR "Tim Cook" OR stock OR shares OR earnings OR résultats)'
+alertes = "importantes"
+cours = "https://www.google.com/finance/quote/AAPL:NASDAQ"
+
+[[entreprise]]
+nom = "Nvidia"
+recherche = '"Nvidia"'
+alertes = "importantes"
+cours = "https://www.google.com/finance/quote/NVDA:NASDAQ"
+
+[[entreprise]]
+nom = "Anthropic"
+recherche = '"Anthropic"'
+alertes = "importantes"
+
+[[entreprise]]
+nom = "Bitcoin"
+recherche = '"bitcoin" OR "BTC"'
+alertes = "importantes"
+cours = "https://www.google.com/finance/quote/BTC-EUR"
