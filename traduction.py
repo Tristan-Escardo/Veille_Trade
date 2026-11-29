@@ -277,7 +277,13 @@ class TraducteurIA:
             "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
             "User-Agent": USER_AGENT})
         with urllib.request.urlopen(req, timeout=120) as r:
-            reponse = json.loads(r.read())
+            brut = r.read()
+            statut, type_contenu = r.status, r.headers.get("Content-Type", "")
+        try:
+            reponse = json.loads(brut)
+        except json.JSONDecodeError:
+            raise RuntimeError(f"réponse illisible (HTTP {statut}, {type_contenu}, {len(brut)} octets) : "
+                               f"{brut[:200]!r}") from None
         texte = reponse["choices"][0]["message"]["content"]
         liste = json.loads(texte[texte.index("["): texte.rindex("]") + 1])
         if not isinstance(liste, list) or len(liste) != len(lot):
