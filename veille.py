@@ -294,7 +294,14 @@ def heure_paris(iso: str) -> str:
     return datetime.fromisoformat(iso).astimezone(PARIS).strftime("%d/%m %Hh%M")
 
 
-def alerter(nouveaux: dict[str, list[dict]], reglages: dict, resume: str | None = None) -> None:
+def titre_affiche(a: dict, traduit: bool) -> tuple[str, bool]:
+    if traduit and a.get("titre_fr"):
+        return a["titre_fr"], True
+    return a["titre"], False
+
+
+def alerter(nouveaux: dict[str, list[dict]], reglages: dict, resume: str | None = None,
+            traduit: bool = True) -> None:
     """Une seule alerte par passage (ou par résumé), toutes entreprises confondues."""
     maxi = int(reglages.get("alertes_max_par_entreprise", 5))
     page = url_page()
@@ -306,10 +313,12 @@ def alerter(nouveaux: dict[str, list[dict]], reglages: dict, resume: str | None 
         importants += sum(1 for a in arts if a.get("important"))
         lignes = [f"📰 <b>{html.escape(nom)}</b>"]
         for a in montres:
+            titre, est_trad = titre_affiche(a, traduit)
+            mention = ", traduit de l'anglais" if est_trad else ""
             lignes.append(
-                f"• <a href=\"{html.escape(a['lien'], quote=True)}\">{html.escape(a['titre'])}</a>"
-                f" <i>({html.escape(a['source'] or '?')}, {heure_paris(a['date'])})</i>")
-            lignes_ntfy.append(f"{nom} · {a['titre']} ({a['source'] or '?'})")
+                f"• <a href=\"{html.escape(a['lien'], quote=True)}\">{html.escape(titre)}</a>"
+                f" <i>({html.escape(a['source'] or '?')}, {heure_paris(a['date'])}{mention})</i>")
+            lignes_ntfy.append(f"{nom} · {titre} ({a['source'] or '?'}{', trad.' if est_trad else ''})")
         if reste > 0:
             lignes.append(f"<i>… et {reste} autre{'s' if reste > 1 else ''} sur la page</i>")
             lignes_ntfy.append(f"{nom} · … et {reste} autre(s)")
@@ -335,7 +344,7 @@ def alerter(nouveaux: dict[str, list[dict]], reglages: dict, resume: str | None 
 
 
 REGLAGES_DEFAUT = {"version": 1, "muet_jusqua": None, "mode": "immediat",
-                   "heures_resume": [8, 13, 18, 22], "strict": {}}
+                   "heures_resume": [8, 13, 18, 22], "strict": {}, "langue": "traduit"}
 
 
 def charger_reglages_app() -> dict:
@@ -345,6 +354,8 @@ def charger_reglages_app() -> dict:
     if isinstance(brut, dict):
         if brut.get("mode") in ("immediat", "resume"):
             r["mode"] = brut["mode"]
+        if brut.get("langue") in ("traduit", "fr", "tout"):
+            r["langue"] = brut["langue"]
         heures = brut.get("heures_resume")
         if isinstance(heures, list):
             h = sorted({int(x) for x in heures if isinstance(x, (int, float)) and 0 <= int(x) <= 23})
@@ -397,13 +408,13 @@ def distribuer(candidats: dict[str, list[dict]], etat: dict, reglages: dict, app
             candidats.setdefault(nom, []).extend(a for a in arts if a["id"] not in deja)
         attente.clear()
         if any(candidats.values()):
-            alerter({k: v for k, v in candidats.items() if v}, reglages)
+            alerter({k: v for k, v in candidats.items() if v}, reglages, traduit=app["langue"] == "traduit")
         return
     # Mode résumé : on met de côté, puis on envoie tout à l'heure prévue.
     for nom, arts in candidats.items():
         file = attente.setdefault(nom, [])
         deja = {a["id"] for a in file}
-        file.extend({k: a[k] for k in ("id", "titre", "source", "lien", "date", "important") if k in a}
+        file.extend({k: a[k] for k in ("id", "titre", "titre_fr", "source", "lien", "date", "important") if k in a}
                     for a in arts if a["id"] not in deja)
         del file[:-40]
     creneau = dernier_creneau(app["heures_resume"])
@@ -423,7 +434,7 @@ def distribuer(candidats: dict[str, list[dict]], etat: dict, reglages: dict, app
     a_envoyer = {k: v for k, v in a_envoyer.items() if v}
     attente.clear()
     if a_envoyer:
-        alerter(a_envoyer, reglages, resume=f"Résumé de {creneau.hour} h")
+        alerter(a_envoyer, reglages, resume=f"Résumé de {creneau.hour} h", traduit=app["langue"] == "traduit")
     else:
         log(f"Résumé de {creneau.hour} h : rien d'important depuis le précédent.")
 
@@ -440,6 +451,32 @@ def bienvenue(canaux: dict, nb_articles: int, nb_entreprises: int) -> None:
     if ntfy_pret() and not canaux.get("ntfy"):
         if envoyer_ntfy("Veille connectée", texte, ["white_check_mark"]):
             canaux["ntfy"] = MAINTENANT.isoformat(timespec="seconds")
+
+
+# ───────────────────────── traduction ─────────────────────────
+
+def traduire_titres(sortie: list[dict], maxi: int = 800) -> None:
+    """Ajoute « titre_fr » aux articles anglais qui n'en ont pas encore (les plus récents d'abord)."""
+    a_faire = [a for e in sortie for a in e["articles"] if a.get("langue") == "en" and not a.get("titre_fr")]
+    if not a_faire:
+        return
+    a_faire.sort(key=lambda a: a["date"], reverse=True)
+    a_faire = a_faire[:maxi]
+    debut = time.time()
+    try:
+        from traduction import Traducteur  # noqa: PLC0415
+        traductions = Traducteur().traduire([a["titre"] for a in a_faire])
+    except Exception as e:  # noqa: BLE001
+        log(f"Traduction indisponible pour ce passage, titres gardés en anglais : {type(e).__name__} {str(e)[:300]}")
+        return
+    n = 0
+    for a, t in zip(a_faire, traductions):
+        if t and t.strip() and t.strip() != a["titre"]:
+            a["titre_fr"] = t.strip()
+            n += 1
+    log(f"Traduction : {n} titres traduits en {time.time() - debut:.0f} s.")
+    for a in a_faire[:3]:
+        log(f"   « {a['titre']} » → « {a.get('titre_fr', '?')} »")
 
 
 # ───────────────────────── enregistrement ─────────────────────────
@@ -481,6 +518,8 @@ def main() -> int:
 
     etat = charger_json(FICHIER_ETAT, {})
     app = charger_reglages_app()
+    if app["langue"] == "fr":
+        langues = ["fr"]
     premiere_fois = not etat
     vus: dict[str, str] = etat.get("vus", {})
     connues: set[str] = set(etat.get("entreprises", []))
@@ -510,7 +549,7 @@ def main() -> int:
         # Les articles déjà stockés repassent dans le filtre : un changement de réglage s'applique tout de suite.
         existants = {}
         for a in stock.get(nom, []):
-            if filtre.garder(a):
+            if a.get("langue") in langues and filtre.garder(a):
                 filtre.marquer(a)
                 existants[a["id"]] = a
         titres_vus = {cle_titre(a["titre"]) for a in existants.values()}
@@ -547,6 +586,9 @@ def main() -> int:
         log(f"{nom} : {len(recus)} reçus, {ecartes} écartés par les filtres, {len(frais)} nouveaux, "
             f"{len(garde)} gardés dont {sum(1 for a in garde if a['important'])} importants")
 
+    if app["langue"] == "traduit":
+        traduire_titres(sortie)
+
     oubli = MAINTENANT - timedelta(days=jours + 10)
     vus = {k: v for k, v in vus.items() if datetime.fromisoformat(v) >= oubli}
 
@@ -570,7 +612,7 @@ def main() -> int:
 
     log(f"Terminé : {total_nouveaux} nouveaux articles, "
         f"{sum(len(v) for v in a_signaler.values())} à signaler, {erreurs} erreur(s) de récupération. "
-        f"Réglages : {'pause' if est_muet(app) else app['mode']}"
+        f"Réglages : {'pause' if est_muet(app) else app['mode']}, langue {app['langue']}"
         f"{', strict : ' + ', '.join(k for k, v in app['strict'].items() if v) if any(app['strict'].values()) else ''}.")
     # Échec seulement si aucune source n'a répondu (GitHub t'envoie alors un e-mail).
     return 1 if erreurs and erreurs >= len(entreprises) * len(langues) else 0

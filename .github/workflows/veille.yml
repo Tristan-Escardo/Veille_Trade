@@ -25,12 +25,28 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # Traduction anglais → français : modèle libre (Argos Translate), téléchargé une fois puis gardé en cache.
+      # Si cette étape échoue, la veille tourne quand même, avec les titres d'origine.
+      - name: Préparer la traduction
+        continue-on-error: true
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet --disable-pip-version-check ctranslate2 sentencepiece
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/veille-modeles
+            ~/.cache/pip
+          key: veille-traduction-en-fr-v1
+
       - name: Récupérer les actualités et envoyer les alertes
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: python3 veille.py
+        run: |
+          if [ -x .venv/bin/python ]; then .venv/bin/python veille.py; else python3 veille.py; fi
 
       - name: Enregistrer les nouveautés
         run: |
