@@ -105,7 +105,7 @@ cours = "https://www.google.com/finance/quote/MC:EPA"
 nom = "Airbus"
 recherche = '"Airbus"'
 doit_contenir = ["Airbus"]
-exclure = ["Cymru Premier", "Airbus UK", "Broughton", "football"]
+exclure = ["Cymru Premier", "Airbus UK", "Broughton", "football", "échecs", "Cercle Airbus"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/AIR:EPA"
 

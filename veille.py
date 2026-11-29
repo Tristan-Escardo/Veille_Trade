@@ -110,6 +110,28 @@ def trouve(motif: re.Pattern | None, texte: str) -> str | None:
 
 # ───────────────────────── Google Actualités ─────────────────────────
 
+MOTS_FR = set("le la les des du de un une et est sur pour dans avec au aux par ce cette ces qui que quoi "
+              "ses son sa leur leurs plus pas ne sont été être fait face après selon vers chez sans entre "
+              "comment pourquoi quand".split())
+MOTS_EN = set("the of and to in for on with is are its as at by from this that will after over new says "
+              "how why what can could would has have be been was were than into about their your more "
+              "stock shares".split())
+
+
+def detecter_langue(titre: str, defaut: str) -> str:
+    """Google Actualités en français contient aussi des titres anglais : on regarde les mots du titre."""
+    t = titre.lower()
+    mots = re.findall(r"[a-zàâçéèêëîïôûùüÿœ']+", t)
+    fr = sum(1 for m in mots if m in MOTS_FR) + 2 * len(re.findall(r"[àâçéèêëîïôûùüœ]", t)) \
+        + 2 * len(re.findall(r"\b[ldjnsc][’']", t))
+    en = sum(1 for m in mots if m in MOTS_EN) + 2 * len(re.findall(r"[’']s\b", t))
+    if fr > en:
+        return "fr"
+    if en > fr:
+        return "en"
+    return defaut
+
+
 def lire_flux(xml_bytes: bytes, langue: str) -> list[dict]:
     racine = ET.fromstring(xml_bytes)
     articles = []
@@ -133,7 +155,7 @@ def lire_flux(xml_bytes: bytes, langue: str) -> list[dict]:
             "source": html.unescape(source),
             "lien": lien,
             "date": date.astimezone(timezone.utc).isoformat(timespec="seconds"),
-            "langue": langue,
+            "langue": detecter_langue(titre, langue),
         })
     return articles
 
@@ -556,6 +578,7 @@ def main() -> int:
         # Les articles déjà stockés repassent dans le filtre : un changement de réglage s'applique tout de suite.
         existants = {}
         for a in stock.get(nom, []):
+            a["langue"] = detecter_langue(a["titre"], a.get("langue", "fr"))
             if a.get("langue") in langues and filtre.garder(a):
                 filtre.marquer(a)
                 existants[a["id"]] = a
