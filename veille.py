@@ -336,11 +336,16 @@ def alerter(nouveaux: dict[str, list[dict]], reglages: dict, resume: str | None 
         lignes = [f"📰 <b>{html.escape(nom)}</b>"]
         for a in montres:
             titre, est_trad = titre_affiche(a, traduit)
-            mention = ", traduit de l'anglais" if est_trad else ""
+            mention = ", trad. auto" if est_trad else ""
             lignes.append(
                 f"• <a href=\"{html.escape(a['lien'], quote=True)}\">{html.escape(titre)}</a>"
                 f" <i>({html.escape(a['source'] or '?')}, {heure_paris(a['date'])}{mention})</i>")
-            lignes_ntfy.append(f"{nom} · {titre} ({a['source'] or '?'}{', trad.' if est_trad else ''})")
+            if est_trad:
+                lignes.append(f"   <i>🇬🇧 {html.escape(a['titre'])}</i>")
+            elif a.get("langue") == "en":
+                titre = "🇬🇧 " + titre
+            lignes_ntfy.append(f"{nom} · {titre} ({a['source'] or '?'}{mention})"
+                               + (f"\n   🇬🇧 {a['titre']}" if est_trad else ""))
         if reste > 0:
             lignes.append(f"<i>… et {reste} autre{'s' if reste > 1 else ''} sur la page</i>")
             lignes_ntfy.append(f"{nom} · … et {reste} autre(s)")
@@ -366,7 +371,7 @@ def alerter(nouveaux: dict[str, list[dict]], reglages: dict, resume: str | None 
 
 
 REGLAGES_DEFAUT = {"version": 1, "muet_jusqua": None, "mode": "immediat",
-                   "heures_resume": [8, 13, 18, 22], "strict": {}, "langue": "fr"}
+                   "heures_resume": [8, 13, 18, 22], "strict": {}, "langue": "traduit"}
 
 
 def charger_reglages_app() -> dict:
@@ -413,7 +418,54 @@ def dernier_creneau(heures: list[int]) -> datetime:
     return ici
 
 
-def distribuer(candidats: dict[str, list[dict]], etat: dict, reglages: dict, app: dict) -> None:
+MOTS_VIDES = set("""
+avec pour dans sans selon apres avant contre entre leur leurs plus moins tout tous toute toutes cette celui
+celle ceux elles sont etre fait faire font peut doit veut aussi encore deja meme comme quand alors ainsi chez
+vers sous this that with from will what when where which their there have been into over after about says
+said could would should more most than then they them your just also amid ahead action actions bourse stock
+stocks shares share prix price cours marche market news nouvelle nouvelles infos annonce announces
+""".split())
+
+
+def cles_info(titre: str, exclus: set[str]) -> set[str]:
+    """Mots porteurs de sens d'un titre (sans le nom de l'entreprise), pour repérer une même info."""
+    cles = set()
+    for m in re.findall(r"[a-z0-9]+", sans_accents(titre)):
+        if m.isdigit():
+            if len(m) >= 2 and set(m) != {"0"} and not (len(m) == 4 and 2015 <= int(m) <= 2035):
+                cles.add(m)
+        elif len(m) >= 4 and m not in MOTS_VIDES and m not in exclus:
+            cles.add(m[:-1] if len(m) > 4 and m.endswith("s") else m)
+    return cles
+
+
+def meme_info(a: set[str], b: set[str]) -> bool:
+    commun = len(a & b)
+    return commun >= 2 and commun / max(1, min(len(a), len(b))) >= 0.5
+
+
+def retirer_doublons(candidats: dict[str, list[dict]], etat: dict, exclus: dict[str, set[str]]) -> dict[str, list[dict]]:
+    """Garde la première version d'une info ; ignore ses reprises (autres journaux, autre langue) sur 24 h."""
+    limite = (MAINTENANT - timedelta(hours=24)).isoformat()
+    recentes = [r for r in etat.get("alertes_recentes", []) if r.get("t", "") >= limite]
+    gardes, ecartes = {}, 0
+    for nom, arts in candidats.items():
+        # À vitesse égale (même passage), la version française passe en premier.
+        for a in sorted(arts, key=lambda x: (x.get("langue") != "fr", x["date"])):
+            cles = cles_info(a.get("titre_fr") or a["titre"], exclus.get(nom, set()))
+            if any(r["nom"] == nom and meme_info(cles, set(r["cles"])) for r in recentes):
+                ecartes += 1
+                continue
+            recentes.append({"t": MAINTENANT.isoformat(timespec="seconds"), "nom": nom, "cles": sorted(cles)})
+            gardes.setdefault(nom, []).append(a)
+    if ecartes:
+        log(f"Doublons : {ecartes} reprise(s) d'une info déjà signalée, non envoyée(s).")
+    etat["alertes_recentes"] = recentes[-400:]
+    return gardes
+
+
+def distribuer(candidats: dict[str, list[dict]], etat: dict, reglages: dict, app: dict,
+               exclus: dict[str, set[str]] | None = None) -> None:
     """Envoie, met en attente ou ignore les alertes selon les réglages de la page."""
     attente: dict[str, list[dict]] = etat.setdefault("en_attente", {})
     nb = sum(len(v) for v in candidats.values())
@@ -423,6 +475,8 @@ def distribuer(candidats: dict[str, list[dict]], etat: dict, reglages: dict, app
         attente.clear()
         etat["dernier_resume"] = dernier_creneau(app["heures_resume"]).isoformat()
         return
+    candidats = retirer_doublons(candidats, etat, exclus or {})
+    nb = sum(len(v) for v in candidats.values())
     if app["mode"] == "immediat":
         # S'il reste des infos d'un ancien mode résumé, elles partent avec les nouvelles.
         for nom, arts in attente.items():
@@ -436,7 +490,8 @@ def distribuer(candidats: dict[str, list[dict]], etat: dict, reglages: dict, app
     for nom, arts in candidats.items():
         file = attente.setdefault(nom, [])
         deja = {a["id"] for a in file}
-        file.extend({k: a[k] for k in ("id", "titre", "titre_fr", "source", "lien", "date", "important") if k in a}
+        file.extend({k: a[k] for k in ("id", "titre", "titre_fr", "langue", "source", "lien", "date", "important")
+                     if k in a}
                     for a in arts if a["id"] not in deja)
         del file[:-40]
     creneau = dernier_creneau(app["heures_resume"])
@@ -628,7 +683,11 @@ def main() -> int:
     sans_alerte = os.environ.get("VEILLE_SANS_ALERTE") == "1"
     if not sans_alerte:
         bienvenue(canaux, sum(len(e["articles"]) for e in sortie), len(sortie))
-        distribuer(a_signaler, etat, reglages, app)
+        exclus = {}
+        for ent in entreprises:
+            termes = [str(ent.get("nom", ""))] + [str(t).rstrip("*") for t in ent.get("doit_contenir", [])]
+            exclus[str(ent.get("nom", "")).strip()] = {m for t in termes for m in re.findall(r"[a-z0-9]+", sans_accents(t))}
+        distribuer(a_signaler, etat, reglages, app, exclus)
     if not telegram_pret() and not ntfy_pret():
         log("Aucun canal d'alerte configuré (secrets TELEGRAM_BOT_TOKEN / NTFY_TOPIC vides).")
 
@@ -640,6 +699,7 @@ def main() -> int:
         "canaux": canaux,
         "en_attente": etat.get("en_attente", {}),
         "dernier_resume": etat.get("dernier_resume"),
+        "alertes_recentes": etat.get("alertes_recentes", []),
         "dernier_passage": MAINTENANT.isoformat(timespec="seconds"),
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

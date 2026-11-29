@@ -1,6 +1,6 @@
 # Veille boursière
 
-Toutes les heures, GitHub récupère les derniers articles de Google Actualités (français et anglais) sur les entreprises de `config.toml`. Il filtre le bruit, met à jour la page web et envoie **une alerte groupée** (Telegram et ntfy) quand une info importante tombe.
+Toutes les 10 minutes, GitHub récupère les derniers articles de Google Actualités (français et anglais, l'anglais traduit automatiquement) sur les entreprises de `config.toml`. Il filtre le bruit, met à jour la page web et envoie **une alerte groupée** (Telegram et ntfy) quand une info importante tombe.
 
 **Page web : https://tristan-escardo.github.io/Veille_Trade/**
 
@@ -11,7 +11,8 @@ Tout tourne sur GitHub, gratuitement, même quand ton ordinateur est éteint.
 Bouton **Réglages** en haut de la page web (adresse directe : https://tristan-escardo.github.io/Veille_Trade/#reglages) :
 
 - **Pause des alertes** : 1 h, jusqu'à demain 8 h, 24 h ou illimitée. Rien n'est envoyé pendant une pause ; tout reste visible sur la page.
-- **Rythme** : alertes au fil de l'eau (vérification toutes les heures) ou **résumé** aux heures de ton choix.
+- **Rythme** : alertes au fil de l'eau (vérification toutes les 10 minutes) ou **résumé** aux heures de ton choix.
+- **Langue** : le plus rapide (français et anglais traduit, réglage par défaut), français uniquement, ou anglais sans traduction. Une même info reprise par plusieurs journaux n'est signalée qu'une fois.
 - **Critères stricts**, entreprise par entreprise : seulement les événements majeurs (résultats, acquisitions, procès, enquêtes, changement de dirigeant, licenciements…), sans les analyses ni les questions.
 
 Pour enregistrer, la page a besoin d'une clé GitHub limitée à ce dépôt (permission *Contents : Read and write*). La page explique comment la créer. La clé reste dans le navigateur de l'appareil et n'est envoyée qu'à GitHub. Les réglages sont stockés dans `docs/reglages.json`.

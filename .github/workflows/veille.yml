@@ -2,8 +2,8 @@ name: Veille
 
 on:
   schedule:
-    # Toutes les heures, à la minute 17 (heure UTC). GitHub peut décaler un peu l'exécution.
-    - cron: "17 * * * *"
+    # Toutes les 10 minutes. GitHub peut décaler un peu l'exécution aux heures chargées.
+    - cron: "3,13,23,33,43,53 * * * *"
   # Bouton « Run workflow » dans l'onglet Actions pour lancer à la main
   workflow_dispatch:
   # Relance immédiate quand la liste, le script ou les réglages de la page changent
