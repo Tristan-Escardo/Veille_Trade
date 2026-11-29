@@ -302,12 +302,14 @@ class Filtre:
         self.important = compiler_mots_cles(reglages.get("mots_cles_importants", []))
         self.stricts = compiler_mots_cles(reglages.get("mots_cles_stricts", []))
         self.ignorer_strict = compiler_mots_cles(reglages.get("ignorer_en_mode_strict", []))
+        self.officiels = compiler_mots_cles(reglages.get("mots_cles_officiels", []))
 
     def garder(self, a: dict) -> bool:
         source = sans_accents(a.get("source", ""))
         if any(s in source for s in self.sources):
             return False
-        if self.doit and not trouve(self.doit, a["titre"]):
+        communique = a.get("canal") in ("flux", "page")  # annonce de l'entreprise : pas besoin de citer son nom
+        if self.doit and not communique and not trouve(self.doit, a["titre"]):
             return False
         if self.exclure and trouve(self.exclure, a["titre"]):
             return False
@@ -318,6 +320,9 @@ class Filtre:
         « important » est celui des deux qui s'applique à cette entreprise."""
         mot_n = trouve(self.important, a["titre"])
         mot_s = None if trouve(self.ignorer_strict, a["titre"]) else trouve(self.stricts, a["titre"])
+        if a.get("canal") in ("flux", "page"):  # communiqué officiel : sujets d'entreprise en plus
+            mot_o = trouve(self.officiels, a["titre"])
+            mot_n, mot_s = mot_n or mot_o, mot_s or mot_o
         for cle, val in (("imp_n", mot_n), ("imp_s", mot_s)):
             if val:
                 a[cle] = True
@@ -836,7 +841,7 @@ def main() -> int:
         existants = {}
         for a in stock.get(nom, []):
             a["langue"] = detecter_langue(a["titre"], a.get("langue", "fr"))
-            if a.get("langue") in langues and (a.get("canal") in ("flux", "page") or filtre.garder(a)):
+            if a.get("langue") in langues and filtre.garder(a):
                 filtre.marquer(a)
                 existants[a["id"]] = a
         titres_vus = {cle_titre(a["titre"]) for a in existants.values()}
@@ -850,8 +855,7 @@ def main() -> int:
                 if a.get("officiel") and a["id"] in existants:
                     existants[a["id"]]["officiel"] = True  # déjà vu ailleurs : on le marque officiel
                 continue
-            communique = a.get("canal") in ("flux", "page")
-            if not communique and not filtre.garder(a):
+            if not filtre.garder(a):
                 ecartes += 1
                 continue
             titres_vus.add(cle)
@@ -872,7 +876,7 @@ def main() -> int:
             choisis = [a for a in frais
                        if MAINTENANT - datetime.fromisoformat(a["date"]) <= age_alerte
                        and a.get("cle_source") not in sources_neuves
-                       and (mode == "toutes" or a.get("important") or a.get("canal") in ("flux", "page"))]
+                       and (mode == "toutes" or a.get("important"))]
             if choisis:
                 a_signaler[nom] = choisis
         for a in frais:

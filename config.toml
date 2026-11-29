@@ -19,9 +19,11 @@
 #   cours         : (facultatif) lien vers la page du cours de bourse
 #   symbole       : (facultatif) symbole Yahoo Finance, pour afficher le cours dans la page (ex. AAPL, MC.PA)
 #   officiel      : (facultatif) sources de l'entreprise elle-même, les plus rapides :
-#                     "flux URL"        flux RSS de sa salle de presse (chaque communiqué déclenche une alerte)
-#                     "page URL MOTIF"  page de communiqués : chaque nouveau lien contenant MOTIF déclenche une alerte
-#                     "site DOMAINE"    articles de son site repérés par Google Actualités (alerte si important)
+#                     "flux URL"        flux RSS de sa salle de presse
+#                     "page URL MOTIF"  page de communiqués : chaque nouveau lien contenant MOTIF est une annonce
+#                     "site DOMAINE"    articles de son site repérés par Google Actualités
+#                   Un communiqué (flux ou page) alerte s'il contient un mot de mots_cles_importants
+#                   ou de mots_cles_officiels (plus bas).
 #
 # Écriture des mots : majuscules et accents sont ignorés ; « licenci* » accepte toutes les fins
 # (licencie, licenciements…). Pour ajouter une entreprise, copie un bloc complet et change les valeurs.
@@ -50,6 +52,9 @@ exclure = [
   "Live Charts", "Seasonal Returns", "Price Prediction", "prévision de prix", "Convertir",
   "Consensus des Analystes", "rendements saisonniers",
   "re:\\|\\s*cours\\b",
+  # offres d'emploi et pages techniques des sites officiels
+  "Application error", "WORK @LVMH", "Full Time", "Part Time", "temps plein", "temps partiel",
+  "re:\\s-\\s[a-z]{0,5}\\d{4,}$",
 ]
 
 # Une info est « importante » si son titre contient l'un de ces mots
@@ -69,6 +74,14 @@ mots_cles_importants = [
   "price target", "plunge*", "soar*", "surge*", "tumble*", "record high", "SEC", "regulator*",
   # crypto
   "ETF", "halving",
+]
+
+# Communiqués officiels (salle de presse) : sujets d'entreprise qui déclenchent aussi une alerte
+mots_cles_officiels = [
+  "CEO", "PDG", "board", "conseil d'administration", "directeur général", "nomme*", "nomination", "appoint*",
+  "names", "reinstate*", "results", "quarter", "trimestre", "semestre", "annual", "annuel*", "order*",
+  "commande*", "contract*", "contrat*", "agreement", "accord", "partnership", "partenariat", "investment",
+  "investissement", "acquire*", "cession", "financial", "financier*", "assemblée générale", "AGM",
 ]
 
 # Critères stricts : activables entreprise par entreprise depuis la page Réglages.
@@ -114,7 +127,8 @@ officiel = ["site lvmh.com"]
 nom = "Airbus"
 recherche = '"Airbus"'
 doit_contenir = ["Airbus"]
-exclure = ["Cymru Premier", "Airbus UK", "Broughton", "football", "échecs", "Cercle Airbus"]
+exclure = ["Cymru Premier", "Airbus UK", "Broughton", "football", "échecs", "Cercle Airbus",
+           "share buyback transactions"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/AIR:EPA"
 symbole = "AIR.PA"

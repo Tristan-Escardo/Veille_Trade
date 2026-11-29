@@ -510,7 +510,7 @@ function renderCards(arts){const box=$('#cards');box.replaceChildren();const h24
         const t=el('span','trend '+(ratio>=1.3?'up':ratio<=.7?'down':''),lab);t.title='24 dernières heures comparées à la moyenne des jours précédents';buzz.append(t)}}
     const last=el('div','co-last',mine[0]?titreDe(mine[0]):'Aucun article récent');
     b.append(head,pr,buzz,last);b.onclick=()=>{state.co=state.co===c.nom?'':c.nom;prefs.co=state.co;savePrefs();state.limit=100;render();if(state.co)$('#bar').scrollIntoView({behavior:'smooth',block:'start'})};box.append(b)}}
-function renderUne(arts){const box=$('#une');box.replaceChildren();const top=arts.filter(a=>(a.important||a.officiel)&&a.date>=H24()&&(!state.co||a.co===state.co)).sort((x,y)=>(y.officiel?1:0)-(x.officiel?1:0)||(x.date<y.date?1:-1)).slice(0,4);
+function renderUne(arts){const box=$('#une');box.replaceChildren();const top=arts.filter(a=>a.important&&a.date>=H24()&&(!state.co||a.co===state.co)).sort((x,y)=>(y.officiel?1:0)-(x.officiel?1:0)||(x.date<y.date?1:-1)).slice(0,4);
   if(!top.length){box.append(el('div','empty-une','Aucune info importante sur les dernières 24 h'+(state.co?' pour '+state.co:'')+'. Tout est calme.'));return}
   for(const a of top){const l=el('a');const u=safeUrl(a.lien);if(u){l.href=u;l.target='_blank';l.rel='noopener noreferrer'}l.style.setProperty('--c',colors[a.co]);
     const k=el('div','k');k.append(el('i'),a.co+' · '+(a.officiel?'📢 officiel':(a.mot||'important')));l.append(k,el('div','tt',titreDe(a)));if(showTr()&&a.titre_fr)l.append(el('div','vo','🇬🇧 '+a.titre));
