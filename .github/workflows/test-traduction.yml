@@ -1,0 +1,18 @@
+name: Test traduction (temporaire)
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet --disable-pip-version-check ctranslate2 sentencepiece
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cache/veille-modeles
+            ~/.cache/pip
+          key: veille-traduction-en-fr-v1
+      - run: .venv/bin/python test_traduction.py
