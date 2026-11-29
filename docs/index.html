@@ -202,9 +202,9 @@ footer{margin-top:28px;font-size:.8rem;color:var(--muted);line-height:1.5}
 
       <div class="card">
         <h2>Langue des articles</h2>
-        <label class="opt"><input type="radio" name="langue" value="traduit"><b>Français, avec les articles anglais traduits</b><span>Les titres anglais sont traduits automatiquement (traduction machine, parfois maladroite). Le titre d'origine reste visible au survol.</span></label>
-        <label class="opt"><input type="radio" name="langue" value="fr"><b>Français uniquement</b><span>Seulement la presse francophone : tout est en français, mais certaines infos arrivent plus tard ou pas du tout.</span></label>
-        <label class="opt"><input type="radio" name="langue" value="tout"><b>Français et anglais, titres d'origine</b><span>Aucune traduction.</span></label>
+        <label class="opt"><input type="radio" name="langue" value="fr"><b>Français uniquement</b><span>Seulement la presse francophone : tout est en français. Certaines infos venues des États-Unis arrivent un peu plus tard.</span></label>
+        <label class="opt"><input type="radio" name="langue" value="traduit"><b>Français, plus l'anglais traduit automatiquement (expérimental)</b><span>Plus d'infos, mais la traduction automatique gratuite est approximative et parfois fausse. Le titre d'origine reste visible au survol.</span></label>
+        <label class="opt"><input type="radio" name="langue" value="tout"><b>Français et anglais, titres d'origine</b><span>Le plus d'infos, sans traduction.</span></label>
       </div>
 
       <div class="card">
@@ -236,7 +236,7 @@ let data=null,colors={};
 const REPO=(()=>{const h=location.hostname,seg=location.pathname.split('/').filter(Boolean)[0];
   return h.endsWith('.github.io')&&seg?{owner:h.split('.')[0],repo:seg}:{owner:'Tristan-Escardo',repo:'Veille_Trade'}})();
 const API='https://api.github.com/repos/'+REPO.owner+'/'+REPO.repo+'/contents/docs/reglages.json';
-const DEFAUT={version:1,muet_jusqua:null,mode:'immediat',heures_resume:[8,13,18,22],strict:{},langue:'traduit',modifie_le:null};
+const DEFAUT={version:1,muet_jusqua:null,mode:'immediat',heures_resume:[8,13,18,22],strict:{},langue:'fr',modifie_le:null};
 
 const rel=iso=>{const s=(Date.now()-new Date(iso))/1000;if(s<60)return"à l'instant";if(s<3600)return'il y a '+Math.round(s/60)+' min';if(s<86400)return'il y a '+Math.round(s/3600)+' h';const d=Math.round(s/86400);return'il y a '+d+' jour'+(d>1?'s':'')};
 const hm=iso=>new Date(iso).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
@@ -253,7 +253,7 @@ const isNew=a=>lastSeen&&a.vu_le&&a.vu_le>lastSeen;
 /* ---------- réglages ---------- */
 function clean(r){const o={...DEFAUT,...(r&&typeof r==='object'?r:{})};
   o.mode=o.mode==='resume'?'resume':'immediat';
-  o.langue=['traduit','fr','tout'].includes(o.langue)?o.langue:'traduit';
+  o.langue=['traduit','fr','tout'].includes(o.langue)?o.langue:'fr';
   o.heures_resume=Array.isArray(o.heures_resume)?[...new Set(o.heures_resume.map(Number).filter(h=>h>=0&&h<=23))].sort((a,b)=>a-b):DEFAUT.heures_resume;
   if(!o.heures_resume.length)o.heures_resume=DEFAUT.heures_resume.slice();
   o.strict=o.strict&&typeof o.strict==='object'?{...o.strict}:{};return o}

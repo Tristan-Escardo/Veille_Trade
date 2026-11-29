@@ -344,7 +344,7 @@ def alerter(nouveaux: dict[str, list[dict]], reglages: dict, resume: str | None 
 
 
 REGLAGES_DEFAUT = {"version": 1, "muet_jusqua": None, "mode": "immediat",
-                   "heures_resume": [8, 13, 18, 22], "strict": {}, "langue": "traduit"}
+                   "heures_resume": [8, 13, 18, 22], "strict": {}, "langue": "fr"}
 
 
 def charger_reglages_app() -> dict:
@@ -455,9 +455,13 @@ def bienvenue(canaux: dict, nb_articles: int, nb_entreprises: int) -> None:
 
 # ───────────────────────── traduction ─────────────────────────
 
-def traduire_titres(sortie: list[dict], maxi: int = 800) -> None:
-    """Ajoute « titre_fr » aux articles anglais qui n'en ont pas encore (les plus récents d'abord)."""
-    a_faire = [a for e in sortie for a in e["articles"] if a.get("langue") == "en" and not a.get("titre_fr")]
+VERSION_TRADUCTION = 2  # à augmenter pour refaire toutes les traductions
+
+
+def traduire_titres(sortie: list[dict], proteges: list[str], maxi: int = 800) -> None:
+    """Ajoute « titre_fr » aux articles anglais pas encore traduits (les plus récents d'abord)."""
+    a_faire = [a for e in sortie for a in e["articles"]
+               if a.get("langue") == "en" and a.get("trad") != VERSION_TRADUCTION]
     if not a_faire:
         return
     a_faire.sort(key=lambda a: a["date"], reverse=True)
@@ -465,15 +469,18 @@ def traduire_titres(sortie: list[dict], maxi: int = 800) -> None:
     debut = time.time()
     try:
         from traduction import Traducteur  # noqa: PLC0415
-        traductions = Traducteur().traduire([a["titre"] for a in a_faire])
+        traductions = Traducteur().traduire([a["titre"] for a in a_faire], proteges)
     except Exception as e:  # noqa: BLE001
         log(f"Traduction indisponible pour ce passage, titres gardés en anglais : {type(e).__name__} {str(e)[:300]}")
         return
     n = 0
     for a, t in zip(a_faire, traductions):
+        a["trad"] = VERSION_TRADUCTION
         if t and t.strip() and t.strip() != a["titre"]:
             a["titre_fr"] = t.strip()
             n += 1
+        else:
+            a.pop("titre_fr", None)
     log(f"Traduction : {n} titres traduits en {time.time() - debut:.0f} s.")
     for a in a_faire[:3]:
         log(f"   « {a['titre']} » → « {a.get('titre_fr', '?')} »")
@@ -587,7 +594,8 @@ def main() -> int:
             f"{len(garde)} gardés dont {sum(1 for a in garde if a['important'])} importants")
 
     if app["langue"] == "traduit":
-        traduire_titres(sortie)
+        proteges = [p for ent in entreprises for p in [str(ent.get("nom", ""))] + list(ent.get("doit_contenir", []))]
+        traduire_titres(sortie, proteges)
 
     oubli = MAINTENANT - timedelta(days=jours + 10)
     vus = {k: v for k, v in vus.items() if datetime.fromisoformat(v) >= oubli}
