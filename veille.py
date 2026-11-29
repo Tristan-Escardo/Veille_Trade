@@ -213,6 +213,7 @@ def envoyer_telegram(blocs: list[str]) -> bool:
         return False
     chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     base = f"https://api.telegram.org/bot{token}"
+    trouve_seul = False
     if not chat:
         try:
             maj = json.loads(telecharger(f"{base}/getUpdates"))
@@ -220,6 +221,7 @@ def envoyer_telegram(blocs: list[str]) -> bool:
                 c = (u.get("message") or {}).get("chat") or {}
                 if c.get("type") == "private":
                     chat = str(c["id"])
+                    trouve_seul = True
                     break
         except Exception as e:  # noqa: BLE001
             log("Telegram : impossible de lire les messages du bot :", type(e).__name__, "(token incorrect ?)")
@@ -227,6 +229,14 @@ def envoyer_telegram(blocs: list[str]) -> bool:
             log("Telegram : aucune conversation trouvée. Envoie /start à ton bot, "
                 "ou ajoute le secret TELEGRAM_CHAT_ID.")
             return False
+    if trouve_seul:
+        # Telegram n'en garde la trace que 24 h : on donne le numéro à enregistrer comme secret.
+        depot = os.environ.get("GITHUB_REPOSITORY", "")
+        lien = f"https://github.com/{depot}/settings/secrets/actions/new" if depot else ""
+        blocs = blocs[:-1] + [blocs[-1] + (
+            "\n\nℹ️ Dernière étape : ajoute dans GitHub le secret <b>TELEGRAM_CHAT_ID</b> "
+            f"avec la valeur <code>{html.escape(chat)}</code>, sinon les alertes Telegram s'arrêteront d'ici 24 h."
+            + (f"\n<a href=\"{lien}\">Ajouter le secret</a>" if lien else ""))]
     # Telegram limite un message à 4096 caractères : on regroupe les blocs.
     messages, courant = [], ""
     for b in blocs:
