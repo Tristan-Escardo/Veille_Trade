@@ -9,8 +9,8 @@
     22
   ],
   "strict": {
-    "Anthropic": false
+    "Anthropic": true
   },
-  "modifie_le": null,
-  "langue": "traduit"
+  "langue": "traduit",
+  "modifie_le": "2026-11-29T23:46:20.351Z"
 }
