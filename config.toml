@@ -1,21 +1,25 @@
 # ─────────────────────────────────────────────────────────────
-#  VEILLE BOURSIÈRE : liste des entreprises suivies
+#  VEILLE BOURSIÈRE : liste des entreprises suivies et réglages
 #  Modifie ce fichier directement sur GitHub (icône crayon), puis
 #  « Commit changes ». La veille repart aussitôt avec la nouvelle liste.
 # ─────────────────────────────────────────────────────────────
 #
 # Pour chaque entreprise, un bloc [[entreprise]] :
-#   nom        : nom affiché sur la page et dans les alertes
-#   recherche  : ce qui est cherché dans Google Actualités.
-#                Les guillemets imposent l'expression exacte : '"Airbus"'
-#                On peut combiner : '"Société Générale" OR "SocGen"'
-#   alertes    : "importantes" = seulement les infos qui contiennent un mot-clé important (liste plus bas)
-#                "toutes"      = chaque nouvel article (attention, ça peut faire beaucoup)
-#                "aucune"      = seulement sur la page web
-#   cours      : (facultatif) lien vers la page du cours de bourse
+#   nom           : nom affiché sur la page et dans les alertes
+#   recherche     : ce qui est cherché dans Google Actualités.
+#                   Les guillemets imposent l'expression exacte : '"Airbus"'
+#                   On peut combiner : '"Société Générale" OR "SocGen"'
+#   doit_contenir : le titre doit contenir au moins un de ces mots, sinon l'article est ignoré
+#                   (évite les articles où l'entreprise n'est citée qu'en passant).
+#                   Si tu l'enlèves, le titre doit contenir le nom de l'entreprise.
+#   exclure       : mots qui font ignorer un article (en plus de la liste générale plus bas)
+#   alertes       : "importantes" = seulement les titres qui contiennent un mot-clé important
+#                   "toutes"      = chaque nouvel article (attention, ça peut faire beaucoup)
+#                   "aucune"      = seulement sur la page web
+#   cours         : (facultatif) lien vers la page du cours de bourse
 #
-# Pour ajouter une entreprise, copie un bloc complet et change les valeurs.
-# Pour en retirer une, supprime son bloc.
+# Écriture des mots : majuscules et accents sont ignorés ; « licenci* » accepte toutes les fins
+# (licencie, licenciements…). Pour ajouter une entreprise, copie un bloc complet et change les valeurs.
 
 [reglages]
 # "fr" = articles en français, "en" = articles en anglais
@@ -23,27 +27,40 @@ langues = ["fr", "en"]
 # Nombre de jours d'articles gardés sur la page
 jours_conserves = 21
 # Nombre maximum d'articles gardés par entreprise
-articles_max_par_entreprise = 120
+articles_max_par_entreprise = 200
 # Nombre maximum d'articles cités par entreprise dans une même alerte
 alertes_max_par_entreprise = 5
 # On n'alerte que sur des articles publiés depuis moins de X heures
 alertes_age_max_heures = 24
 
+# Sites ignorés partout (pages automatiques, spam, fiches de cours…)
+sources_exclues = [
+  "MarketBeat", "Flightradar24", "Robinhood", "Pluang", "WEEX", "horticulture-abadie-pyrenees",
+]
+
+# Titres ignorés partout
+exclure = [
+  "Black Friday", "Cyber Monday", "bon plan*", "bons plans", "code* promo", "promo",
+  "Stock Price, News, Quote", "Graphique interactif", "Transactions récentes par des initiés",
+  "Live Charts", "Seasonal Returns", "Price Prediction", "prévision de prix", "Convertir",
+  "Consensus des Analystes", "rendements saisonniers",
+  "re:\\|\\s*cours\\b",
+]
+
 # Une info est « importante » si son titre contient l'un de ces mots
-# (majuscules et accents ignorés ; un mot qui finit par * accepte toutes les fins : licenci* = licencie, licenciements…)
 mots_cles_importants = [
   # français
   "résultats", "chiffre d'affaires", "bénéfice*", "perte nette", "prévisions", "avertissement", "dividende*",
   "rachat*", "rachète", "acquisition*", "acquiert", "fusion*", "OPA", "offre publique", "cession", "cède",
   "introduction en bourse", "levée de fonds", "lève", "valorisation", "enquête", "amende", "sanction*",
-  "procès", "plainte", "condamn*", "PDG", "directeur général", "démission*", "démissionne", "nommé*",
-  "licenci*", "plan social", "grève", "rappel", "cyberattaque", "faillite", "abaisse", "relève",
+  "procès", "plainte", "condamn*", "nouveau PDG", "nouvelle PDG", "démission*", "démissionne", "nommé*",
+  "licenci*", "plan social", "grève", "rappel de", "cyberattaque", "faillite",
   "objectif de cours", "recommandation", "plonge", "s'envole", "dégringole", "bondit", "record", "AMF",
   # anglais
   "earnings", "revenue", "profit*", "guidance", "forecast*", "outlook", "dividend*", "buyback*",
   "acquisition*", "acquire*", "merger", "takeover", "IPO", "funding", "raises", "valuation",
-  "investigation", "probe", "lawsuit", "sues", "sued", "fine*", "antitrust", "CEO", "resign*", "steps down",
-  "appoint*", "layoff*", "job cuts", "recall*", "hack*", "breach", "bankruptcy", "downgrade*", "upgrade*",
+  "investigation", "probe", "lawsuit", "sues", "sued", "fine*", "antitrust", "new CEO", "resign*", "steps down",
+  "appoint*", "layoff*", "job cuts", "recall*", "hack", "hacked", "hacker*", "breach", "bankruptcy", "downgrade*", "upgrade*",
   "price target", "plunge*", "soar*", "surge*", "tumble*", "record high", "SEC", "regulator*",
   # crypto
   "ETF", "halving",
@@ -52,40 +69,52 @@ mots_cles_importants = [
 [[entreprise]]
 nom = "TotalEnergies"
 recherche = '"TotalEnergies"'
+doit_contenir = ["TotalEnergies", "Total Energies", "Pouyanné", "TTE"]
+exclure = ["CAF", "AFCON", "Confederation Cup", "Champions League", "Coupe de la Confédération",
+           "Ligue des champions", "football", "cyclisme", "vélo", "peloton", "Fondation", "scholarship"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/TTE:EPA"
 
 [[entreprise]]
 nom = "LVMH"
 recherche = '"LVMH"'
+doit_contenir = ["LVMH", "Louis Vuitton", "Dior", "Arnault", "Moët", "Hennessy", "Sephora", "Bulgari", "Bvlgari", "Tiffany", "Loro Piana"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/MC:EPA"
 
 [[entreprise]]
 nom = "Airbus"
 recherche = '"Airbus"'
+doit_contenir = ["Airbus"]
+exclure = ["Cymru Premier", "Airbus UK", "Broughton", "football"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/AIR:EPA"
 
 [[entreprise]]
 nom = "Apple"
-recherche = '"Apple" (action OR iPhone OR "Tim Cook" OR stock OR shares OR earnings OR résultats)'
+recherche = '"Apple" (action OR bourse OR stock OR shares OR earnings OR résultats OR "Tim Cook" OR "Wall Street")'
+doit_contenir = ["Apple", "AAPL"]
+exclure = ["deals", "gift card", "carte cadeau", "reconditionné*"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/AAPL:NASDAQ"
 
 [[entreprise]]
 nom = "Nvidia"
 recherche = '"Nvidia"'
+doit_contenir = ["Nvidia", "NVDA", "Jensen Huang"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/NVDA:NASDAQ"
 
 [[entreprise]]
 nom = "Anthropic"
 recherche = '"Anthropic"'
+doit_contenir = ["Anthropic", "Claude", "Amodei"]
 alertes = "importantes"
 
 [[entreprise]]
 nom = "Bitcoin"
-recherche = '"bitcoin" OR "BTC"'
+recherche = '"bitcoin"'
+doit_contenir = ["bitcoin", "BTC", "crypto*"]
+exclure = ["price at", "Coinbase price", "AguilaTrades"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/BTC-EUR"
