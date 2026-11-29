@@ -17,6 +17,7 @@
 #                   "toutes"      = chaque nouvel article (attention, ça peut faire beaucoup)
 #                   "aucune"      = seulement sur la page web
 #   cours         : (facultatif) lien vers la page du cours de bourse
+#   symbole       : (facultatif) symbole Yahoo Finance, pour afficher le cours dans la page (ex. AAPL, MC.PA)
 #
 # Écriture des mots : majuscules et accents sont ignorés ; « licenci* » accepte toutes les fins
 # (licencie, licenciements…). Pour ajouter une entreprise, copie un bloc complet et change les valeurs.
@@ -93,6 +94,7 @@ exclure = ["CAF", "AFCON", "Confederation Cup", "Champions League", "Coupe de la
            "Ligue des champions", "football", "cyclisme", "vélo", "peloton", "Fondation", "scholarship"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/TTE:EPA"
+symbole = "TTE.PA"
 
 [[entreprise]]
 nom = "LVMH"
@@ -100,6 +102,7 @@ recherche = '"LVMH"'
 doit_contenir = ["LVMH", "Louis Vuitton", "Dior", "Arnault", "Moët", "Hennessy", "Sephora", "Bulgari", "Bvlgari", "Tiffany", "Loro Piana"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/MC:EPA"
+symbole = "MC.PA"
 
 [[entreprise]]
 nom = "Airbus"
@@ -108,6 +111,7 @@ doit_contenir = ["Airbus"]
 exclure = ["Cymru Premier", "Airbus UK", "Broughton", "football", "échecs", "Cercle Airbus"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/AIR:EPA"
+symbole = "AIR.PA"
 
 [[entreprise]]
 nom = "Apple"
@@ -116,6 +120,7 @@ doit_contenir = ["Apple", "AAPL"]
 exclure = ["deals", "gift card", "carte cadeau", "reconditionné*"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/AAPL:NASDAQ"
+symbole = "AAPL"
 
 [[entreprise]]
 nom = "Nvidia"
@@ -123,12 +128,15 @@ recherche = '"Nvidia"'
 doit_contenir = ["Nvidia", "NVDA", "Jensen Huang"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/NVDA:NASDAQ"
+symbole = "NVDA"
 
 [[entreprise]]
 nom = "Anthropic"
 recherche = '"Anthropic"'
 doit_contenir = ["Anthropic", "Claude", "Amodei"]
 alertes = "importantes"
+# Symbole à confirmer : il n'est affiché que si Yahoo Finance le rattache bien à Anthropic.
+symbole = "ANT"
 
 [[entreprise]]
 nom = "Bitcoin"
@@ -137,3 +145,4 @@ doit_contenir = ["bitcoin", "BTC", "crypto*"]
 exclure = ["price at", "Coinbase price", "AguilaTrades"]
 alertes = "importantes"
 cours = "https://www.google.com/finance/quote/BTC-EUR"
+symbole = "BTC-EUR"

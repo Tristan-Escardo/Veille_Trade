@@ -34,6 +34,8 @@ FICHIER_CONFIG = RACINE / "config.toml"
 FICHIER_ETAT = RACINE / "data" / "etat.json"
 FICHIER_ARTICLES = RACINE / "docs" / "articles.json"
 FICHIER_REGLAGES = RACINE / "docs" / "reglages.json"   # modifié par la page Réglages
+FICHIER_COURS = RACINE / "docs" / "cours.json"
+FICHIER_STATS = RACINE / "docs" / "stats.json"
 PARIS = ZoneInfo("Europe/Paris")
 MAINTENANT = datetime.now(timezone.utc)
 USER_AGENT = "Mozilla/5.0 (compatible; veille-boursiere/1.0)"
@@ -563,6 +565,85 @@ def traduire_titres(sortie: list[dict], proteges: list[str], maxi: int = 800) ->
         log(f"   « {a['titre']} » → « {a.get('titre_fr', '?')} »")
 
 
+# ───────────────────────── cours de bourse ─────────────────────────
+# Source : l'API de graphiques de Yahoo Finance (gratuite, sans clé, non officielle).
+# Cours différés de quelques minutes ; si la source ne répond pas, la page n'affiche simplement pas de cours.
+
+def _nom_correspond(ent: dict, nom_officiel: str) -> bool:
+    """Vérifie que le symbole désigne bien l'entreprise (évite d'afficher le cours d'une autre)."""
+    officiel = sans_accents(nom_officiel)
+    termes = [str(ent.get("nom", ""))] + [str(t).rstrip("*") for t in ent.get("doit_contenir", [])]
+    return any(len(t) >= 3 and sans_accents(t) in officiel for t in termes)
+
+
+def _reduire(points: list, maxi: int = 60) -> list:
+    if len(points) <= maxi:
+        return points
+    pas = len(points) / maxi
+    return [points[int(i * pas)] for i in range(maxi - 1)] + [points[-1]]
+
+
+def recuperer_cours(entreprises: list[dict]) -> dict:
+    cours = {}
+    for ent in entreprises:
+        nom, symbole = str(ent.get("nom", "")).strip(), str(ent.get("symbole", "")).strip()
+        if not nom or not symbole:
+            continue
+        url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbole)}"
+               "?range=5d&interval=60m&includePrePost=false")
+        try:
+            donnees = json.loads(telecharger(url, essais=2))
+            res = donnees["chart"]["result"][0]
+            meta = res["meta"]
+            officiel = meta.get("longName") or meta.get("shortName") or ""
+            if not _nom_correspond(ent, officiel):
+                log(f"Cours {nom} : le symbole {symbole} correspond à « {officiel or '?'} », ignoré.")
+                continue
+            prix = float(meta["regularMarketPrice"])
+            heures = res.get("timestamp") or []
+            clotures = (res.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
+            serie = [(t, c) for t, c in zip(heures, clotures) if c is not None]
+            crypto = str(meta.get("instrumentType", "")).upper() == "CRYPTOCURRENCY"
+            decalage = int(meta.get("gmtoffset") or 0)
+            reference = None
+            if crypto:  # marché ouvert en continu : variation sur 24 h
+                avant = [c for t, c in serie if t <= int(meta.get("regularMarketTime", 0)) - 86400]
+                reference = avant[-1] if avant else None
+            else:  # variation depuis la clôture de la séance précédente
+                jour = (int(meta.get("regularMarketTime", 0)) + decalage) // 86400
+                avant = [c for t, c in serie if (t + decalage) // 86400 < jour]
+                reference = avant[-1] if avant else meta.get("chartPreviousClose")
+            cours[nom] = {
+                "symbole": symbole,
+                "nom_officiel": officiel,
+                "prix": round(prix, 4),
+                "devise": meta.get("currency") or "",
+                "variation": round((prix / float(reference) - 1) * 100, 2) if reference else None,
+                "periode": "24 h" if crypto else "séance",
+                "heure": datetime.fromtimestamp(int(meta.get("regularMarketTime", 0)), timezone.utc)
+                .isoformat(timespec="seconds"),
+                "historique": [round(float(c), 4) for c in _reduire([c for _, c in serie])],
+            }
+        except Exception as e:  # noqa: BLE001
+            log(f"Cours {nom} ({symbole}) indisponible : {type(e).__name__} {str(e)[:120]}")
+    if cours:
+        log(f"Cours : {len(cours)} récupérés ({', '.join(f'{n} {c['prix']:g} {c['devise']}' for n, c in cours.items())}).")
+    return cours
+
+
+def mettre_a_jour_stats(nouveaux_par_ent: dict[str, int]) -> None:
+    """Nombre d'articles nouveaux par entreprise et par jour (heure de Paris), sur 30 jours."""
+    stats = charger_json(FICHIER_STATS, {})
+    jour = MAINTENANT.astimezone(PARIS).date().isoformat()
+    limite = (MAINTENANT.astimezone(PARIS).date() - timedelta(days=30)).isoformat()
+    for nom, n in nouveaux_par_ent.items():
+        jours = {j: v for j, v in stats.get(nom, {}).items() if j >= limite}
+        jours[jour] = jours.get(jour, 0) + n
+        stats[nom] = jours
+    stats = {k: v for k, v in stats.items() if k in nouveaux_par_ent}
+    FICHIER_STATS.write_text(json.dumps(stats, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 # ───────────────────────── enregistrement ─────────────────────────
 
 def charger_json(chemin: Path, defaut):
@@ -613,6 +694,7 @@ def main() -> int:
     stock: dict[str, list[dict]] = {e["nom"]: e.get("articles", []) for e in ancien.get("entreprises", [])}
 
     a_signaler: dict[str, list[dict]] = {}
+    nouveaux_par_ent: dict[str, int] = {}
     sortie, erreurs, total_nouveaux = [], 0, 0
     for ent in entreprises:
         nom = str(ent.get("nom", "")).strip()
@@ -661,6 +743,7 @@ def main() -> int:
         sortie.append({"nom": nom, "cours": ent.get("cours") or None, "alertes": mode,
                        "strict": strict, "articles": garde})
         total_nouveaux += len(frais)
+        nouveaux_par_ent[nom] = len(frais)
 
         if not premiere_fois and nom in connues and mode != "aucune":
             choisis = [a for a in frais
@@ -692,6 +775,12 @@ def main() -> int:
         log("Aucun canal d'alerte configuré (secrets TELEGRAM_BOT_TOKEN / NTFY_TOPIC vides).")
 
     ecrire_articles(sortie)
+    if not premiere_fois:
+        mettre_a_jour_stats(nouveaux_par_ent)
+    cours = recuperer_cours(entreprises)
+    if cours:
+        FICHIER_COURS.write_text(json.dumps({"maj": MAINTENANT.isoformat(timespec="seconds"), "cours": cours},
+                                            ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     FICHIER_ETAT.parent.mkdir(parents=True, exist_ok=True)
     FICHIER_ETAT.write_text(json.dumps({
         "vus": vus,
