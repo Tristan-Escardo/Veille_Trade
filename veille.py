@@ -585,6 +585,8 @@ def main() -> int:
         titres_vus = {cle_titre(a["titre"]) for a in existants.values()}
         frais, ecartes = [], 0
         for a in recus:
+            if a["langue"] not in langues:
+                continue  # titre anglais trouvé dans Google Actualités en français
             a["id"] = identifiant(nom, a["titre"])
             cle = cle_titre(a["titre"])
             if a["id"] in existants or cle in titres_vus:
