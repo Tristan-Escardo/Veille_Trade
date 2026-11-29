@@ -54,6 +54,7 @@ exclure = [
   "re:\\|\\s*cours\\b",
   # offres d'emploi et pages techniques des sites officiels
   "Application error", "WORK @LVMH", "Full Time", "Part Time", "temps plein", "temps partiel",
+  "F/H", "H/F", "stagiaire", "alternance", "re:\\b(cdi|cdd)\\b", "Login page",
   "re:\\s-\\s[a-z]{0,5}\\d{4,}$",
 ]
 

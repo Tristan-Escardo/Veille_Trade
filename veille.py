@@ -849,6 +849,8 @@ def main() -> int:
         for a in recus:
             if a["langue"] not in langues:
                 continue  # titre anglais trouvé dans Google Actualités en français
+            if len(re.sub(r"[\W_]+", "", a["titre"])) < 12 or a["titre"].lstrip().startswith("-"):
+                continue  # titre vide ou réduit au nom du site
             a["id"] = identifiant(nom, a["titre"])
             cle = cle_titre(a["titre"])
             if a["id"] in existants or cle in titres_vus:
@@ -864,9 +866,11 @@ def main() -> int:
             existants[a["id"]] = a
             if a["id"] not in vus:
                 frais.append(a)
-        garde = [a for a in existants.values() if datetime.fromisoformat(a["date"]) >= limite]
-        garde.sort(key=lambda a: a["date"], reverse=True)
-        garde = garde[:maxi]
+        recents = sorted((a for a in existants.values() if datetime.fromisoformat(a["date"]) >= limite),
+                         key=lambda a: a["date"], reverse=True)
+        officiels_gardes = [a for a in recents if a.get("officiel")][:40]
+        presse = [a for a in recents if not a.get("officiel")][:maxi]
+        garde = sorted(officiels_gardes + presse, key=lambda a: a["date"], reverse=True)
         sortie.append({"nom": nom, "cours": ent.get("cours") or None, "alertes": mode,
                        "strict": strict, "articles": garde})
         total_nouveaux += len(frais)
