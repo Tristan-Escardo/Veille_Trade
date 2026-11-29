@@ -6,10 +6,10 @@ on:
     - cron: "17 * * * *"
   # Bouton « Run workflow » dans l'onglet Actions pour lancer à la main
   workflow_dispatch:
-  # Relance immédiate quand la liste des entreprises ou le script changent
+  # Relance immédiate quand la liste, le script ou les réglages de la page changent
   push:
     branches: [main]
-    paths: ["config.toml", "veille.py"]
+    paths: ["config.toml", "veille.py", "docs/reglages.json"]
 
 permissions:
   contents: write

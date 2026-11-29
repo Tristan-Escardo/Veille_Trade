@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "muet_jusqua": null,
+  "mode": "immediat",
+  "heures_resume": [8, 13, 18, 22],
+  "strict": {"Anthropic": false},
+  "modifie_le": null
+}

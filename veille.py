@@ -33,6 +33,7 @@ RACINE = Path(__file__).resolve().parent
 FICHIER_CONFIG = RACINE / "config.toml"
 FICHIER_ETAT = RACINE / "data" / "etat.json"
 FICHIER_ARTICLES = RACINE / "docs" / "articles.json"
+FICHIER_REGLAGES = RACINE / "docs" / "reglages.json"   # modifié par la page Réglages
 PARIS = ZoneInfo("Europe/Paris")
 MAINTENANT = datetime.now(timezone.utc)
 USER_AGENT = "Mozilla/5.0 (compatible; veille-boursiere/1.0)"
@@ -150,12 +151,15 @@ def chercher(recherche: str, langue: str) -> list[dict]:
 class Filtre:
     """Décide si un article est gardé, et s'il est important."""
 
-    def __init__(self, reglages: dict, ent: dict, nom: str):
+    def __init__(self, reglages: dict, ent: dict, nom: str, strict: bool = False):
+        self.strict = strict
         doit = ent.get("doit_contenir")
         self.doit = compiler_mots_cles(doit if doit is not None else [nom])
         self.exclure = compiler_mots_cles(list(reglages.get("exclure", [])) + list(ent.get("exclure", [])))
         self.sources = [sans_accents(s) for s in reglages.get("sources_exclues", []) if str(s).strip()]
         self.important = compiler_mots_cles(reglages.get("mots_cles_importants", []))
+        self.stricts = compiler_mots_cles(reglages.get("mots_cles_stricts", []))
+        self.ignorer_strict = compiler_mots_cles(reglages.get("ignorer_en_mode_strict", []))
 
     def garder(self, a: dict) -> bool:
         source = sans_accents(a.get("source", ""))
@@ -168,7 +172,16 @@ class Filtre:
         return True
 
     def marquer(self, a: dict) -> None:
-        mot = trouve(self.important, a["titre"])
+        """imp_n : important selon les critères normaux ; imp_s : selon les critères stricts.
+        « important » est celui des deux qui s'applique à cette entreprise."""
+        mot_n = trouve(self.important, a["titre"])
+        mot_s = None if trouve(self.ignorer_strict, a["titre"]) else trouve(self.stricts, a["titre"])
+        for cle, val in (("imp_n", mot_n), ("imp_s", mot_s)):
+            if val:
+                a[cle] = True
+            else:
+                a.pop(cle, None)
+        mot = mot_s if self.strict else mot_n
         a["important"] = bool(mot)
         if mot:
             a["mot"] = mot
@@ -271,8 +284,8 @@ def heure_paris(iso: str) -> str:
     return datetime.fromisoformat(iso).astimezone(PARIS).strftime("%d/%m %Hh%M")
 
 
-def alerter(nouveaux: dict[str, list[dict]], reglages: dict) -> None:
-    """Une seule alerte par passage, toutes entreprises confondues."""
+def alerter(nouveaux: dict[str, list[dict]], reglages: dict, resume: str | None = None) -> None:
+    """Une seule alerte par passage (ou par résumé), toutes entreprises confondues."""
     maxi = int(reglages.get("alertes_max_par_entreprise", 5))
     page = url_page()
     blocs, lignes_ntfy, total, importants = [], [], 0, 0
@@ -295,16 +308,114 @@ def alerter(nouveaux: dict[str, list[dict]], reglages: dict) -> None:
         return
     if page:
         blocs[-1] += f"\n\n🔎 <a href=\"{page}\">Toute la veille</a>"
+    infos = f"{total} info{'s' if total > 1 else ''}"
+    if resume:
+        blocs.insert(0, f"🗞️ <b>{html.escape(resume)}</b> · {infos}")
     envoyer_telegram(blocs)
     noms = ", ".join(nouveaux)
-    seul = len(lignes_ntfy) == 1 and len(nouveaux) == 1
+    seul = len(lignes_ntfy) == 1 and len(nouveaux) == 1 and not resume
     envoyer_ntfy(
+        f"{resume} · {infos}" if resume else
         f"{total} nouvelle{'s' if total > 1 else ''} info{'s' if total > 1 else ''} · {noms}",
         "\n".join(f"• {l}" for l in lignes_ntfy),
         ["rotating_light"] if importants else ["newspaper"],
         4 if importants else 3,
         next(iter(nouveaux.values()))[0]["lien"] if seul else None,
     )
+
+
+REGLAGES_DEFAUT = {"version": 1, "muet_jusqua": None, "mode": "immediat",
+                   "heures_resume": [8, 13, 18, 22], "strict": {}}
+
+
+def charger_reglages_app() -> dict:
+    """Réglages choisis sur la page web (docs/reglages.json), vérifiés et complétés."""
+    brut = charger_json(FICHIER_REGLAGES, {})
+    r = dict(REGLAGES_DEFAUT)
+    if isinstance(brut, dict):
+        if brut.get("mode") in ("immediat", "resume"):
+            r["mode"] = brut["mode"]
+        heures = brut.get("heures_resume")
+        if isinstance(heures, list):
+            h = sorted({int(x) for x in heures if isinstance(x, (int, float)) and 0 <= int(x) <= 23})
+            r["heures_resume"] = h or REGLAGES_DEFAUT["heures_resume"]
+        if isinstance(brut.get("strict"), dict):
+            r["strict"] = {str(k): bool(v) for k, v in brut["strict"].items()}
+        m = brut.get("muet_jusqua")
+        if m == "toujours":
+            r["muet_jusqua"] = m
+        elif isinstance(m, str):
+            try:
+                d = datetime.fromisoformat(m.replace("Z", "+00:00"))
+                r["muet_jusqua"] = (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).isoformat()
+            except ValueError:
+                pass
+    return r
+
+
+def est_muet(app: dict) -> bool:
+    m = app.get("muet_jusqua")
+    return m == "toujours" or (isinstance(m, str) and datetime.fromisoformat(m) > MAINTENANT)
+
+
+def dernier_creneau(heures: list[int]) -> datetime:
+    """Dernière heure de résumé déjà passée (heure de Paris)."""
+    ici = MAINTENANT.astimezone(PARIS)
+    for jours in (0, 1):
+        jour = (ici - timedelta(days=jours)).date()
+        for h in sorted(heures, reverse=True):
+            creneau = datetime(jour.year, jour.month, jour.day, h, tzinfo=PARIS)
+            if creneau <= ici:
+                return creneau
+    return ici
+
+
+def distribuer(candidats: dict[str, list[dict]], etat: dict, reglages: dict, app: dict) -> None:
+    """Envoie, met en attente ou ignore les alertes selon les réglages de la page."""
+    attente: dict[str, list[dict]] = etat.setdefault("en_attente", {})
+    nb = sum(len(v) for v in candidats.values())
+    if est_muet(app):
+        if nb:
+            log(f"Alertes en pause : {nb} info(s) non envoyée(s), visibles sur la page.")
+        attente.clear()
+        etat["dernier_resume"] = dernier_creneau(app["heures_resume"]).isoformat()
+        return
+    if app["mode"] == "immediat":
+        # S'il reste des infos d'un ancien mode résumé, elles partent avec les nouvelles.
+        for nom, arts in attente.items():
+            deja = {a["id"] for a in candidats.get(nom, [])}
+            candidats.setdefault(nom, []).extend(a for a in arts if a["id"] not in deja)
+        attente.clear()
+        if any(candidats.values()):
+            alerter({k: v for k, v in candidats.items() if v}, reglages)
+        return
+    # Mode résumé : on met de côté, puis on envoie tout à l'heure prévue.
+    for nom, arts in candidats.items():
+        file = attente.setdefault(nom, [])
+        deja = {a["id"] for a in file}
+        file.extend({k: a[k] for k in ("id", "titre", "source", "lien", "date", "important") if k in a}
+                    for a in arts if a["id"] not in deja)
+        del file[:-40]
+    creneau = dernier_creneau(app["heures_resume"])
+    dernier = etat.get("dernier_resume")
+    if not dernier:
+        etat["dernier_resume"] = creneau.isoformat()
+        log(f"Mode résumé activé : {nb} info(s) mise(s) de côté pour le prochain résumé.")
+        return
+    if creneau <= datetime.fromisoformat(dernier):
+        if nb:
+            log(f"Mode résumé : {nb} info(s) mise(s) de côté pour le prochain résumé.")
+        return
+    etat["dernier_resume"] = creneau.isoformat()
+    limite = MAINTENANT - timedelta(hours=36)
+    a_envoyer = {nom: [a for a in arts if datetime.fromisoformat(a["date"]) >= limite]
+                 for nom, arts in attente.items()}
+    a_envoyer = {k: v for k, v in a_envoyer.items() if v}
+    attente.clear()
+    if a_envoyer:
+        alerter(a_envoyer, reglages, resume=f"Résumé de {creneau.hour} h")
+    else:
+        log(f"Résumé de {creneau.hour} h : rien d'important depuis le précédent.")
 
 
 def bienvenue(canaux: dict, nb_articles: int, nb_entreprises: int) -> None:
@@ -359,6 +470,7 @@ def main() -> int:
     limite = MAINTENANT - timedelta(days=jours)
 
     etat = charger_json(FICHIER_ETAT, {})
+    app = charger_reglages_app()
     premiere_fois = not etat
     vus: dict[str, str] = etat.get("vus", {})
     connues: set[str] = set(etat.get("entreprises", []))
@@ -375,7 +487,8 @@ def main() -> int:
             continue
         recherche = str(ent.get("recherche", "")).strip() or f'"{nom}"'
         mode = str(ent.get("alertes", "importantes")).lower()
-        filtre = Filtre(reglages, ent, nom)
+        strict = bool(app["strict"].get(nom, False))
+        filtre = Filtre(reglages, ent, nom, strict)
         recus = []
         for langue in langues:
             try:
@@ -409,7 +522,8 @@ def main() -> int:
         garde = [a for a in existants.values() if datetime.fromisoformat(a["date"]) >= limite]
         garde.sort(key=lambda a: a["date"], reverse=True)
         garde = garde[:maxi]
-        sortie.append({"nom": nom, "cours": ent.get("cours") or None, "alertes": mode, "articles": garde})
+        sortie.append({"nom": nom, "cours": ent.get("cours") or None, "alertes": mode,
+                       "strict": strict, "articles": garde})
         total_nouveaux += len(frais)
 
         if not premiere_fois and nom in connues and mode != "aucune":
@@ -429,8 +543,7 @@ def main() -> int:
     sans_alerte = os.environ.get("VEILLE_SANS_ALERTE") == "1"
     if not sans_alerte:
         bienvenue(canaux, sum(len(e["articles"]) for e in sortie), len(sortie))
-        if a_signaler:
-            alerter(a_signaler, reglages)
+        distribuer(a_signaler, etat, reglages, app)
     if not telegram_pret() and not ntfy_pret():
         log("Aucun canal d'alerte configuré (secrets TELEGRAM_BOT_TOKEN / NTFY_TOPIC vides).")
 
@@ -440,11 +553,15 @@ def main() -> int:
         "vus": vus,
         "entreprises": sorted(e["nom"] for e in sortie),
         "canaux": canaux,
+        "en_attente": etat.get("en_attente", {}),
+        "dernier_resume": etat.get("dernier_resume"),
         "dernier_passage": MAINTENANT.isoformat(timespec="seconds"),
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     log(f"Terminé : {total_nouveaux} nouveaux articles, "
-        f"{sum(len(v) for v in a_signaler.values())} signalés, {erreurs} erreur(s) de récupération.")
+        f"{sum(len(v) for v in a_signaler.values())} à signaler, {erreurs} erreur(s) de récupération. "
+        f"Réglages : {'pause' if est_muet(app) else app['mode']}"
+        f"{', strict : ' + ', '.join(k for k, v in app['strict'].items() if v) if any(app['strict'].values()) else ''}.")
     # Échec seulement si aucune source n'a répondu (GitHub t'envoie alors un e-mail).
     return 1 if erreurs and erreurs >= len(entreprises) * len(langues) else 0
 

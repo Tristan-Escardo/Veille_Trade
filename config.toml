@@ -66,6 +66,25 @@ mots_cles_importants = [
   "ETF", "halving",
 ]
 
+# Critères stricts : activables entreprise par entreprise depuis la page Réglages.
+# En mode strict, seuls ces événements majeurs déclenchent une alerte…
+mots_cles_stricts = [
+  "résultats", "chiffre d'affaires", "bénéfice*", "perte nette", "avertissement", "dividende*",
+  "rachat*", "rachète", "acquisition*", "acquiert", "fusion*", "OPA", "offre publique", "cession", "cède",
+  "levée de fonds", "enquête", "amende", "procès", "plainte", "condamn*", "nouveau PDG", "nouvelle PDG",
+  "démission*", "démissionne", "licenci*", "plan social", "cyberattaque", "faillite",
+  "earnings", "revenue", "guidance", "dividend*", "buyback*", "acquisition*", "acquire*", "merger",
+  "takeover", "funding", "investigation", "probe", "lawsuit", "sues", "sued", "fine*", "antitrust",
+  "new CEO", "resign*", "steps down", "layoff*", "job cuts", "recall*", "hacked", "hacker*", "breach",
+  "bankruptcy", "SEC",
+]
+# … et les analyses, questions et conseils n'en déclenchent jamais
+ignorer_en_mode_strict = [
+  "re:\\?", "should you", "here's", "what it means", "why", "how", "what", "stocks to buy",
+  "stock to buy", "is it time", "faut-il", "pourquoi", "comment", "ce qu'il faut savoir", "tout savoir",
+  "analyse", "opinion", "tribune", "édito*",
+]
+
 [[entreprise]]
 nom = "TotalEnergies"
 recherche = '"TotalEnergies"'
