@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -242,3 +243,55 @@ class Traducteur:
             pieces = r.hypotheses[0] if r.hypotheses else []
             sorties.append(nettoyer("".join(pieces), table))
         return sorties
+
+
+# ───────────────────────── traduction par IA (GitHub Models) ─────────────────────────
+# GitHub donne à chaque compte un accès gratuit, avec quotas, à des modèles d'IA.
+# Le workflow s'en sert avec son autorisation habituelle (permission « models: read »), sans clé à créer.
+
+URL_IA = "https://models.github.ai/inference/chat/completions"
+MODELE_IA = os.environ.get("VEILLE_MODELE_IA", "openai/gpt-4.1-mini")
+CONSIGNE_IA = (
+    "Tu traduis des titres d'actualité financière de l'anglais vers le français, pour un lecteur francophone. "
+    "Règles : style de titre de presse française, concis et naturel ; garde tels quels les noms d'entreprises, "
+    "de personnes, de produits, les tickers et les chiffres ; utilise le vocabulaire boursier français "
+    "(stock = action, shares = actions, IPO = introduction en Bourse, earnings = résultats, guidance = prévisions, "
+    "CEO = PDG, AI = IA) ; n'ajoute ni ne retire aucune information. "
+    "Tu reçois un tableau JSON de titres. Réponds uniquement avec un tableau JSON de chaînes : "
+    "les traductions, dans le même ordre et en même nombre."
+)
+
+
+class TraducteurIA:
+    def __init__(self):
+        self.jeton = os.environ.get("GITHUB_TOKEN", "").strip()
+        if not self.jeton:
+            raise RuntimeError("GITHUB_TOKEN absent")
+
+    def _lot(self, lot: list[str]) -> list[str]:
+        corps = {"model": MODELE_IA, "temperature": 0, "messages": [
+            {"role": "system", "content": CONSIGNE_IA},
+            {"role": "user", "content": json.dumps(lot, ensure_ascii=False)}]}
+        req = urllib.request.Request(URL_IA, data=json.dumps(corps).encode(), headers={
+            "Authorization": f"Bearer {self.jeton}", "Content-Type": "application/json",
+            "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            reponse = json.loads(r.read())
+        texte = reponse["choices"][0]["message"]["content"]
+        liste = json.loads(texte[texte.index("["): texte.rindex("]") + 1])
+        if not isinstance(liste, list) or len(liste) != len(lot):
+            raise RuntimeError(f"{len(liste) if isinstance(liste, list) else '?'} traductions reçues pour {len(lot)} titres")
+        return [re.sub(r"\s+", " ", str(x)).strip() for x in liste]
+
+    def traduire_partiel(self, textes: list[str], taille: int = 40) -> tuple[list[str | None], str | None]:
+        """Traduit par lots ; s'arrête au premier refus (quota atteint, service indisponible)."""
+        sorties: list[str | None] = [None] * len(textes)
+        for i in range(0, len(textes), taille):
+            try:
+                sorties[i:i + taille] = self._lot(textes[i:i + taille])
+            except urllib.error.HTTPError as e:
+                return sorties, f"HTTP {e.code} {e.read()[:200].decode(errors='ignore')}"
+            except Exception as e:  # noqa: BLE001
+                return sorties, f"{type(e).__name__} {str(e)[:200]}"
+        return sorties, None

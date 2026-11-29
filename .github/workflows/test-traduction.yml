@@ -1,5 +1,8 @@
 name: Test traduction (temporaire)
 on: workflow_dispatch
+permissions:
+  contents: read
+  models: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -16,3 +19,5 @@ jobs:
             ~/.cache/pip
           key: veille-traduction-en-fr-v1
       - run: .venv/bin/python test_traduction.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
