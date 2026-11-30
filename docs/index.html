@@ -777,7 +777,7 @@ function renderFeed(arts){
    Bitcoin : Binance, directement depuis le téléphone (temps réel).
    Actions : Yahoo Finance refuse les requêtes venant d'une autre page web ; la courbe utilise donc les points
    relevés par la veille toutes les 5 minutes, ou, si RELAIS est renseigné, un relais qui interroge Yahoo en direct. */
-const RELAIS='';
+const RELAIS='https://veille-cours.skull-predator6186.workers.dev/';
 const PLAGES={'1J':{y:['1d','1m'],b:['3m',480]},'5J':{y:['5d','15m'],b:['30m',240]},'1M':{y:['1mo','60m'],b:['2h',372]},'6M':{y:['6mo','1d'],b:['1d',183]},'1A':{y:['1y','1d'],b:['1d',365]},'5A':{y:['5y','1wk'],b:['1w',261]}};
 const LIB_PLAGE={'5J':'Sur 5 jours','1M':'Sur 1 mois','6M':'Sur 6 mois','1A':'Sur 1 an','5A':'Sur 5 ans'};
 const GR={nom:null,r:PLAGES[prefs.gr]?prefs.gr:'1J',d:null,timer:0,ws:null,jeton:0,relaisKO:0,binanceKO:0,scrub:false,px:null,prevu:0,ech:null};
