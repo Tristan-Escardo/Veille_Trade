@@ -36,6 +36,7 @@ FICHIER_ARTICLES = RACINE / "docs" / "articles.json"
 FICHIER_REGLAGES = RACINE / "docs" / "reglages.json"   # modifié par la page Réglages
 FICHIER_COURS = RACINE / "docs" / "cours.json"
 FICHIER_STATS = RACINE / "docs" / "stats.json"
+DOSSIER_GRAPH = RACINE / "docs" / "graph"          # une courbe détaillée par entreprise
 PARIS = ZoneInfo("Europe/Paris")
 MAINTENANT = datetime.now(timezone.utc)
 USER_AGENT = "Mozilla/5.0 (compatible; veille-boursiere/1.0)"
@@ -708,6 +709,111 @@ def _reduire(points: list, maxi: int = 60) -> list:
     return [points[int(i * pas)] for i in range(maxi - 1)] + [points[-1]]
 
 
+def _slug(nom: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", sans_accents(nom)).strip("-") or "x"
+
+
+def _arrondi(c) -> float:
+    c = float(c)
+    return round(c, 2 if abs(c) >= 100 else 4)
+
+
+def _seance(meta: dict, serie: list, crypto: bool) -> list[int] | None:
+    """Début et fin de la dernière séance (celle du dernier point), en secondes Unix.
+    Crypto : marché continu, la « séance » est les 24 dernières heures."""
+    if not serie:
+        return None
+    dernier = int(serie[-1][0])
+    if crypto:
+        return [dernier - 86400, dernier]
+    periodes = meta.get("tradingPeriods")
+    if isinstance(periodes, dict):
+        periodes = periodes.get("regular")
+    candidats = []
+    for jour in periodes or []:
+        for p in (jour if isinstance(jour, list) else [jour]):
+            if isinstance(p, dict) and "start" in p and "end" in p:
+                candidats.append((int(p["start"]), int(p["end"])))
+    for debut, fin in sorted(candidats, reverse=True):
+        if debut <= dernier <= fin + 600:
+            return [debut, fin]
+    decalage = int(meta.get("gmtoffset") or 0)  # repli : le même jour calendaire, à l'heure de la place
+    jour = (dernier + decalage) // 86400
+    return [min(int(t) for t, _ in serie if (int(t) + decalage) // 86400 == jour), dernier]
+
+
+def _ecrire_graph(chemin: Path, tete: dict, series: dict) -> None:
+    """Un point par ligne : l'historique Git ne garde que les lignes ajoutées."""
+    d = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))  # noqa: E731
+    lignes = ["{" + d(tete)[1:-1] + ","]
+    for i, (cle, pts) in enumerate(series.items()):
+        lignes.append(f'"{cle}":[')
+        lignes.append(",\n".join(d(p) for p in pts))
+        lignes.append("]" + ("," if i < len(series) - 1 else ""))
+    lignes.append("}")
+    chemin.write_text("\n".join(lignes) + "\n", encoding="utf-8")
+
+
+def enregistrer_graph(nom: str, symbole: str, meta: dict, serie: list, reference, crypto: bool) -> str:
+    """Courbe d'une entreprise pour la page : points toutes les 5 minutes sur 5 jours,
+    et clôtures quotidiennes sur 5 ans (rafraîchies deux fois par jour)."""
+    DOSSIER_GRAPH.mkdir(parents=True, exist_ok=True)
+    chemin = DOSSIER_GRAPH / f"{_slug(nom)}.json"
+    ancien = charger_json(chemin, {})
+    jours, jours_maj = ancien.get("jours") or [], ancien.get("jours_maj")
+    try:
+        a_jour = jours and jours_maj and datetime.fromisoformat(jours_maj) > MAINTENANT - timedelta(hours=12)
+    except ValueError:
+        a_jour = False
+    if not a_jour:
+        try:
+            url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbole)}"
+                   "?range=5y&interval=1d")
+            res = json.loads(telecharger(url, essais=2))["chart"]["result"][0]
+            cl = (res.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
+            nouveaux = [[int(t), _arrondi(c)] for t, c in zip(res.get("timestamp") or [], cl) if c is not None]
+            if nouveaux:
+                jours, jours_maj = nouveaux, MAINTENANT.isoformat(timespec="seconds")
+        except Exception as e:  # noqa: BLE001
+            log(f"Historique {nom} indisponible : {type(e).__name__} {str(e)[:120]}")
+    tete = {
+        "nom": nom, "symbole": symbole, "devise": meta.get("currency") or "", "crypto": crypto,
+        "maj": MAINTENANT.isoformat(timespec="seconds"),
+        "heure": int(meta.get("regularMarketTime") or 0),
+        "prix": _arrondi(meta["regularMarketPrice"]),
+        "prec": _arrondi(reference) if reference else None,
+        "seance": _seance(meta, serie, crypto),
+        "fuseau": meta.get("exchangeTimezoneName") or "",
+        "jours_maj": jours_maj,
+    }
+    _ecrire_graph(chemin, tete, {"pts": [[int(t), _arrondi(c)] for t, c in serie], "jours": jours})
+    return f"graph/{chemin.name}"
+
+
+def diagnostic_cors() -> None:
+    """Temporaire : ces sources acceptent-elles d'être appelées directement par une page web ?"""
+    ua = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
+          "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
+    for url in ("https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=1d&interval=1m",
+                "https://query2.finance.yahoo.com/v8/finance/chart/TTE.PA?range=1d&interval=1m",
+                "https://data-api.binance.vision/api/v3/klines?symbol=BTCEUR&interval=1m&limit=2",
+                "https://api.binance.com/api/v3/klines?symbol=BTCEUR&interval=1m&limit=2",
+                "https://api.exchange.coinbase.com/products/BTC-EUR/candles?granularity=60",
+                "https://api.kraken.com/0/public/OHLC?pair=XBTEUR&interval=1"):
+        hote = urllib.parse.urlsplit(url).netloc
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": ua, "Origin": "https://exemple.github.io"})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                code, h = r.status, r.headers
+        except urllib.error.HTTPError as e:
+            code, h = e.code, e.headers
+        except Exception as e:  # noqa: BLE001
+            log(f"CORS {hote} : {type(e).__name__} {str(e)[:80]}")
+            continue
+        log(f"CORS {hote} : HTTP {code}, allow-origin={h.get('Access-Control-Allow-Origin')!r}, "
+            f"credentials={h.get('Access-Control-Allow-Credentials')!r}")
+
+
 def recuperer_cours(entreprises: list[dict]) -> dict:
     cours = {}
     for ent in entreprises:
@@ -715,7 +821,7 @@ def recuperer_cours(entreprises: list[dict]) -> dict:
         if not nom or not symbole:
             continue
         url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbole)}"
-               "?range=5d&interval=60m&includePrePost=false")
+               "?range=5d&interval=5m&includePrePost=false")
         try:
             donnees = json.loads(telecharger(url, essais=2))
             res = donnees["chart"]["result"][0]
@@ -749,8 +855,17 @@ def recuperer_cours(entreprises: list[dict]) -> dict:
                 .isoformat(timespec="seconds"),
                 "historique": [round(float(c), 4) for c in _reduire([c for _, c in serie])],
             }
+            try:
+                cours[nom]["graph"] = enregistrer_graph(nom, symbole, meta, serie, reference, crypto)
+            except Exception as e:  # noqa: BLE001
+                log(f"Courbe {nom} non enregistrée : {type(e).__name__} {str(e)[:120]}")
         except Exception as e:  # noqa: BLE001
             log(f"Cours {nom} ({symbole}) indisponible : {type(e).__name__} {str(e)[:120]}")
+    if DOSSIER_GRAPH.is_dir():  # courbes d'entreprises qui ne sont plus suivies
+        gardes = {f"{_slug(str(e.get('nom', '')).strip())}.json" for e in entreprises}
+        for f in DOSSIER_GRAPH.glob("*.json"):
+            if f.name not in gardes:
+                f.unlink()
     if cours:
         log(f"Cours : {len(cours)} récupérés ({', '.join(f'{n} {c['prix']:g} {c['devise']}' for n, c in cours.items())}).")
     return cours
@@ -914,6 +1029,7 @@ def main() -> int:
     if not premiere_fois:
         mettre_a_jour_stats(nouveaux_par_ent)
     cours = recuperer_cours(entreprises)
+    diagnostic_cors()
     if cours:
         FICHIER_COURS.write_text(json.dumps({"maj": MAINTENANT.isoformat(timespec="seconds"), "cours": cours},
                                             ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
