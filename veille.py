@@ -791,27 +791,25 @@ def enregistrer_graph(nom: str, symbole: str, meta: dict, serie: list, reference
 
 
 def diagnostic_cors() -> None:
-    """Temporaire : ces sources acceptent-elles d'être appelées directement par une page web ?"""
-    ua = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
-          "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
-    for url in ("https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=1d&interval=1m",
-                "https://query2.finance.yahoo.com/v8/finance/chart/TTE.PA?range=1d&interval=1m",
-                "https://data-api.binance.vision/api/v3/klines?symbol=BTCEUR&interval=1m&limit=2",
-                "https://api.binance.com/api/v3/klines?symbol=BTCEUR&interval=1m&limit=2",
-                "https://api.exchange.coinbase.com/products/BTC-EUR/candles?granularity=60",
-                "https://api.kraken.com/0/public/OHLC?pair=XBTEUR&interval=1"):
-        hote = urllib.parse.urlsplit(url).netloc
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": ua, "Origin": "https://exemple.github.io"})
-            with urllib.request.urlopen(req, timeout=15) as r:
-                code, h = r.status, r.headers
-        except urllib.error.HTTPError as e:
-            code, h = e.code, e.headers
-        except Exception as e:  # noqa: BLE001
-            log(f"CORS {hote} : {type(e).__name__} {str(e)[:80]}")
-            continue
-        log(f"CORS {hote} : HTTP {code}, allow-origin={h.get('Access-Control-Allow-Origin')!r}, "
-            f"credentials={h.get('Access-Control-Allow-Credentials')!r}")
+    """Temporaire : Yahoo accepte-t-il d'être appelé directement par une page web (en-têtes CORS) ?"""
+    safari = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
+              "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
+    for ua, nom_ua in ((USER_AGENT, "robot"), (safari, "safari")):
+        for url in ("https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=1d&interval=1m",
+                    "https://query2.finance.yahoo.com/v8/finance/chart/TTE.PA?range=1d&interval=1m"):
+            time.sleep(3)
+            hote = urllib.parse.urlsplit(url).netloc
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": ua, "Origin": "https://exemple.github.io"})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    code, h = r.status, r.headers
+            except urllib.error.HTTPError as e:
+                code, h = e.code, e.headers
+            except Exception as e:  # noqa: BLE001
+                log(f"CORS {hote} ({nom_ua}) : {type(e).__name__} {str(e)[:80]}")
+                continue
+            log(f"CORS {hote} ({nom_ua}) : HTTP {code}, allow-origin={h.get('Access-Control-Allow-Origin')!r}, "
+                f"vary={h.get('Vary')!r}")
 
 
 def recuperer_cours(entreprises: list[dict]) -> dict:
