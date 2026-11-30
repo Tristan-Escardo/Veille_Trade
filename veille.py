@@ -790,28 +790,6 @@ def enregistrer_graph(nom: str, symbole: str, meta: dict, serie: list, reference
     return f"graph/{chemin.name}"
 
 
-def diagnostic_cors() -> None:
-    """Temporaire : Yahoo accepte-t-il d'être appelé directement par une page web (en-têtes CORS) ?"""
-    safari = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
-              "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
-    for ua, nom_ua in ((USER_AGENT, "robot"), (safari, "safari")):
-        for url in ("https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=1d&interval=1m",
-                    "https://query2.finance.yahoo.com/v8/finance/chart/TTE.PA?range=1d&interval=1m"):
-            time.sleep(3)
-            hote = urllib.parse.urlsplit(url).netloc
-            try:
-                req = urllib.request.Request(url, headers={"User-Agent": ua, "Origin": "https://exemple.github.io"})
-                with urllib.request.urlopen(req, timeout=15) as r:
-                    code, h = r.status, r.headers
-            except urllib.error.HTTPError as e:
-                code, h = e.code, e.headers
-            except Exception as e:  # noqa: BLE001
-                log(f"CORS {hote} ({nom_ua}) : {type(e).__name__} {str(e)[:80]}")
-                continue
-            log(f"CORS {hote} ({nom_ua}) : HTTP {code}, allow-origin={h.get('Access-Control-Allow-Origin')!r}, "
-                f"vary={h.get('Vary')!r}")
-
-
 def recuperer_cours(entreprises: list[dict]) -> dict:
     cours = {}
     for ent in entreprises:
@@ -1027,7 +1005,6 @@ def main() -> int:
     if not premiere_fois:
         mettre_a_jour_stats(nouveaux_par_ent)
     cours = recuperer_cours(entreprises)
-    diagnostic_cors()
     if cours:
         FICHIER_COURS.write_text(json.dumps({"maj": MAINTENANT.isoformat(timespec="seconds"), "cours": cours},
                                             ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

@@ -27,6 +27,16 @@ La page présente un tutoriel à la première visite. Le bouton « ? » en bas �
 Sur téléphone, « Tout » (à droite de « Tes entreprises ») affiche toutes les entreprises suivies sur une page, triables par variation ou par nombre d'articles.
 Dans les réglages et sur cette page, « Retour » en haut à gauche ou un glissement de gauche à droite ramène aux infos.
 
+## Courbe en direct
+
+Touche une entreprise : sa courbe s'ouvre sous les cartes (périodes 1J, 5J, 1M, 6M, 1A, 5A ; glisse le doigt dessus pour lire un cours).
+
+- **Bitcoin** : prix Binance en temps réel, récupéré directement par ton téléphone.
+- **Actions** : Yahoo Finance refuse les requêtes venant d'une autre page web. La courbe utilise donc les points relevés par la veille (un toutes les 5 minutes, mis à jour à chaque passage du robot) ; la pastille indique le décalage (« Différé de 20 min »).
+- **Actions en direct (facultatif)** : héberge gratuitement le relais `relais/worker.js` sur Cloudflare Workers, puis mets son adresse dans `RELAIS` en haut du bloc « courbe en direct » de `docs/index.html`. Le relais n'accepte que les demandes venant de ta page.
+
+Les cours de la Bourse de Paris arrivent chez Yahoo avec environ 15 minutes de décalage (constaté sur les données relevées).
+
 ## Modifier la liste des entreprises ou les mots-clés
 
 Ouvre `config.toml` sur GitHub, clique sur le crayon, modifie, puis « Commit changes ». La veille se relance aussitôt.

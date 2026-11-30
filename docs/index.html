@@ -126,6 +126,50 @@ h1,h2,h3{margin:0;font-family:var(--d);letter-spacing:-.015em;line-height:1.12;t
 .tout-lien:active{transform:scale(.92);transition-duration:.08s}
 @media (max-width:640px){.tout-lien{display:inline-flex}#coursNote{display:none}}
 
+/* ---- courbe en direct (s'ouvre sous les cartes quand une entreprise est choisie) ---- */
+.gwrap{display:grid;grid-template-rows:0fr;opacity:0;margin-top:0;transition:grid-template-rows .5s cubic-bezier(.2,.8,.2,1),opacity .35s,margin-top .5s cubic-bezier(.2,.8,.2,1)}
+.gwrap.ouvert{grid-template-rows:1fr;opacity:1;margin-top:18px}
+.gin{min-height:0;overflow:hidden}
+.graph{--c:var(--accent);position:relative;isolation:isolate;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 12px;display:flex;flex-direction:column}
+.graph::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(120% 55% at 50% 0%,color-mix(in srgb,var(--c) 12%,transparent),transparent 70%)}
+.g-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.g-titre{display:flex;align-items:center;gap:10px;min-width:0}
+.g-titre .badge{width:30px;height:30px;border-radius:9px;font-size:.74rem}
+.g-nom{font:800 1rem/1.2 var(--d)}
+.g-sym{font:500 .72rem var(--m);color:var(--muted)}
+.g-etat{display:inline-flex;align-items:center;gap:6px;flex:none;font:600 .74rem var(--f);color:var(--muted);padding:4px 10px;border-radius:99px;background:var(--s2);white-space:nowrap;transition:background .3s,color .3s}
+.g-etat i{width:7px;height:7px;border-radius:50%;background:currentColor;position:relative}
+.g-etat.direct{color:var(--up);background:var(--up-soft)}
+.g-etat.direct i::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:currentColor;opacity:.4;animation:ping 1.6s ease-out infinite}
+.g-etat.differe{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.g-prix{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;margin-top:12px}
+.g-px{font:600 2rem/1.1 var(--m);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.g-var{font:600 .9rem var(--m);font-variant-numeric:tabular-nums}
+.g-quand{font-size:.8rem;color:var(--muted);min-height:1.25em;margin-top:2px}
+.scrub .g-quand{color:var(--fg);font-weight:600}
+.g-zone{position:relative;height:200px;margin:10px 0 8px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;transition:opacity .2s}
+@media (min-width:641px){.g-zone{height:250px}}
+.g-zone.charge{opacity:.45}
+.g-zone svg{display:block;width:100%;height:100%;overflow:visible}
+.g-vide{position:absolute;inset:0;display:grid;place-items:center;font-size:.86rem;color:var(--muted);text-align:center;padding:0 20px}
+.g-ligne{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.g-gr{stroke:var(--line);stroke-dasharray:2 4}
+.g-base{stroke:var(--muted);stroke-dasharray:3 4;opacity:.75}
+.g-tx,.g-ty{font:500 10px var(--m);fill:var(--muted)}
+.g-cur{stroke:var(--fg);opacity:.45}
+.g-pt,.g-fin{stroke:var(--surface);stroke-width:2}
+.g-halo{opacity:0;transform-box:fill-box;transform-origin:center}
+.g-halo.vif{animation:halo 1.8s ease-out infinite}
+@keyframes halo{0%{opacity:.45;transform:scale(1)}100%{opacity:0;transform:scale(3.4)}}
+.scrub .g-fin,.scrub .g-halo{visibility:hidden}
+.g-range{display:flex;align-self:stretch}
+.g-range button{flex:1}
+.g-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.g-stats div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.g-stats span{font-size:.68rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-stats b{font:600 .84rem var(--m);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-src{margin:10px 0 0;font-size:.72rem;color:var(--muted);line-height:1.4}
+
 /* ---- page « toutes tes entreprises » ---- */
 .all{display:flex;flex-direction:column;gap:6px;margin-top:22px;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
 .all h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.2rem);font-weight:800}
@@ -337,6 +381,27 @@ footer{margin:32px 0 calc(40px + env(safe-area-inset-bottom,0px));font-size:.8re
 
     <div class="sec-t" id="tCards"><h2>Tes entreprises</h2><span id="coursNote"></span><a class="tout-lien" href="#entreprises" id="toAll" aria-label="Voir toutes tes entreprises">Tout<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
     <div class="cards" id="cards" role="group" aria-label="Entreprises"></div>
+    <div class="gwrap" id="gwrap" aria-hidden="true"><div class="gin">
+      <section class="graph" id="graph" aria-label="Courbe du cours">
+        <div class="g-head">
+          <div class="g-titre"><span class="badge" id="gBadge"></span><div><div class="g-nom" id="gNom"></div><div class="g-sym" id="gSym"></div></div></div>
+          <span class="g-etat" id="gEtat"><i></i><span id="gEtatTxt">…</span></span>
+        </div>
+        <div class="g-prix"><span class="g-px" id="gPx">—</span><span class="g-var" id="gVar"></span></div>
+        <div class="g-quand" id="gQuand"></div>
+        <div class="g-zone" id="gZone">
+          <svg id="gSvg" aria-hidden="true"><defs><linearGradient id="gDeg" x1="0" y1="0" x2="0" y2="1"><stop id="gS1" offset="0" stop-opacity=".3"/><stop id="gS2" offset="1" stop-opacity="0"/></linearGradient></defs>
+            <g id="gGrille"></g><line id="gBase" class="g-base" hidden/><path id="gAire" fill="url(#gDeg)"/><path id="gLigne" class="g-ligne"/><g id="gX"></g>
+            <circle id="gHalo" class="g-halo" r="4"/><circle id="gFin" class="g-fin" r="4"/><line id="gCur" class="g-cur" hidden/><circle id="gPt" class="g-pt" r="5" hidden/></svg>
+          <div class="g-vide" id="gVide" hidden></div>
+        </div>
+        <div class="seg g-range" id="gRange" role="group" aria-label="Période">
+          <button type="button" data-r="1J" aria-pressed="true">1J</button><button type="button" data-r="5J" aria-pressed="false">5J</button><button type="button" data-r="1M" aria-pressed="false">1M</button><button type="button" data-r="6M" aria-pressed="false">6M</button><button type="button" data-r="1A" aria-pressed="false">1A</button><button type="button" data-r="5A" aria-pressed="false">5A</button>
+        </div>
+        <div class="g-stats" id="gStats"></div>
+        <p class="g-src" id="gSrc"></p>
+      </section>
+    </div></div>
 
     <div class="sec-t" id="tWords"><h2>Les mots du moment</h2><span id="wordsNote">Ce qui revient le plus depuis 24 h</span></div>
     <div class="words" id="words"></div>
@@ -613,7 +678,7 @@ function render(){if(!data)return;const arts=allArticles(data);setLive(data.maj)
   renderCards(arts);renderUne(arts);renderWords(arts);renderFeed(arts);renderBanner();if(location.hash==='#reglages')renderSettings();if(vue==='viewAll')renderAll();
   if(premierRendu){premierRendu=false;if(!reduit()){document.body.classList.add('intro');setTimeout(()=>document.body.classList.remove('intro'),1800)}
     const sel=$('#cards .co[aria-pressed="true"]');if(sel)montrerCarte(sel,'auto')}
-  majJump()}
+  majJump();majGraph()}
 
 function sparkLine(vals,up){const w=110,h=36;const mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;
   const pts=vals.map((v,i)=>[(i/(vals.length-1||1))*w,h-3-((v-mn)/r)*(h-6)]);
@@ -708,6 +773,161 @@ function renderFeed(arts){
     li.append(w,body,acts);ul.append(li)}
   $('#more').hidden=list.length<=state.limit}
 
+/* ---------- courbe en direct ----------
+   Bitcoin : Binance, directement depuis le téléphone (temps réel).
+   Actions : Yahoo Finance refuse les requêtes venant d'une autre page web ; la courbe utilise donc les points
+   relevés par la veille toutes les 5 minutes, ou, si RELAIS est renseigné, un relais qui interroge Yahoo en direct. */
+const RELAIS='';
+const PLAGES={'1J':{y:['1d','1m'],b:['3m',480]},'5J':{y:['5d','15m'],b:['30m',240]},'1M':{y:['1mo','60m'],b:['2h',372]},'6M':{y:['6mo','1d'],b:['1d',183]},'1A':{y:['1y','1d'],b:['1d',365]},'5A':{y:['5y','1wk'],b:['1w',261]}};
+const LIB_PLAGE={'5J':'Sur 5 jours','1M':'Sur 1 mois','6M':'Sur 6 mois','1A':'Sur 1 an','5A':'Sur 5 ans'};
+const GR={nom:null,r:PLAGES[prefs.gr]?prefs.gr:'1J',d:null,timer:0,ws:null,jeton:0,relaisKO:0,binanceKO:0,scrub:false,px:null,prevu:0,ech:null};
+const infoCo=nom=>{const q=cours&&cours.cours&&cours.cours[nom];return q&&q.symbole?q:null};
+const paireBinance=q=>q.symbole.replace(/-USD$/,'-USDT').replace('-','');
+const fmtNb=(v,dec)=>{const d=dec??(Math.abs(v)>=1000?0:2);return v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const fmtPx2=(p,dev)=>{try{return new Intl.NumberFormat('fr-FR',{style:'currency',currency:dev||'EUR',minimumFractionDigits:2,maximumFractionDigits:2}).format(p)}catch(e){return fmtNb(p,2)+' '+(dev||'')}};
+const fmtH=t=>new Date(t*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+async function jsonDe(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||8000);
+  try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+function reduirePts(p,max){if(p.length<=max)return p;const pas=p.length/max,o=[];for(let i=0;i<max-1;i++)o.push(p[Math.floor(i*pas)]);o.push(p[p.length-1]);return o}
+function periodeDe(m,t){let ps=m.tradingPeriods;if(ps&&!Array.isArray(ps))ps=ps.regular;const c=[];
+  for(const j of ps||[])for(const p of (Array.isArray(j)?j:[j]))if(p&&p.start)c.push([p.start,p.end]);
+  const r=m.currentTradingPeriod&&m.currentTradingPeriod.regular;if(r&&r.start)c.push([r.start,r.end]);
+  for(const x of c)if(t>=x[0]&&t<=x[1]+600)return x;return null}
+/* Yahoo (via le relais) : renvoie null si pas de données, lève une erreur si le relais ne répond pas */
+async function depuisRelais(q,r){if(!RELAIS)return null;const [range,iv]=PLAGES[r].y;
+  const j=await jsonDe(RELAIS+'?s='+encodeURIComponent(q.symbole)+'&range='+range+'&interval='+iv);
+  const res=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!res)return null;const m=res.meta||{},cl=((res.indicators||{}).quote||[{}])[0].close||[];
+  let pts=[];(res.timestamp||[]).forEach((t,i)=>{if(cl[i]!=null)pts.push([t,cl[i]])});
+  const px=m.regularMarketPrice,tm=m.regularMarketTime;
+  if(pts.length&&typeof px==='number'&&tm){const l=pts[pts.length-1];if((r==='1J'||r==='5J')&&tm>l[0]+30)pts.push([tm,px]);else if(tm>=l[0])l[1]=px}
+  if(pts.length<2)return null;const last=pts[pts.length-1][0],cur=m.currentTradingPeriod&&m.currentTradingPeriod.regular;
+  let dom=null,prev=pts[0][1],haut=null,bas=null;
+  if(r==='1J'){const x=periodeDe(m,last);dom=x?[x[0],Math.max(x[1],last)]:null;prev=m.previousClose??m.chartPreviousClose??prev;haut=m.regularMarketDayHigh??null;bas=m.regularMarketDayLow??null}
+  else pts=reduirePts(pts,420);
+  return {pts,prev,dom,haut,bas,seance:cur&&cur.start?[cur.start,cur.end]:null,devise:m.currency||q.devise,maj:(tm||last)*1000,src:'relais',crypto:false}}
+async function depuisBinance(q,r){const [iv,lim]=PLAGES[r].b,p=paireBinance(q);let err=null;
+  for(const base of ['https://data-api.binance.vision','https://api.binance.com']){let k;
+    try{k=await jsonDe(base+'/api/v3/klines?symbol='+p+'&interval='+iv+'&limit='+lim)}catch(e){err=e;continue}
+    if(!Array.isArray(k)||k.length<2)return null;const now=Math.round(Date.now()/1000);
+    let pts=k.map(x=>[Math.round(x[0]/1000),+x[4]]),haut=-Infinity,bas=Infinity;for(const x of k){haut=Math.max(haut,+x[2]);bas=Math.min(bas,+x[3])}
+    if(r!=='1J'&&r!=='5J')pts=reduirePts(pts,420);
+    return {pts,prev:+k[0][1],dom:r==='1J'?[now-86400,now]:null,haut,bas,seance:null,devise:q.devise||'EUR',maj:Date.now(),src:'binance',crypto:true}}
+  throw err||new Error('Binance')}
+async function depuisVeille(q,r){if(!q.graph)return null;const g=await getJson(q.graph);if(!g||!Array.isArray(g.pts)||g.pts.length<2)return null;
+  const live=g.pts[g.pts.length-1].slice();let pts,prev,dom=null;
+  if(g.prix&&g.heure&&g.heure>=live[0]){if(g.heure>live[0]+30&&!g.crypto){g.pts.push([g.heure,g.prix]);live[0]=g.heure}else g.pts[g.pts.length-1]=[live[0],g.prix];live[1]=g.prix}
+  if(r==='1J'){const x=g.seance||[live[0]-86400,live[0]];pts=g.pts.filter(p=>p[0]>=x[0]);prev=g.prec??(pts.length?pts[0][1]:null);dom=[x[0],Math.max(x[1],live[0])]}
+  else if(r==='5J'){pts=reduirePts(g.pts,420);prev=pts[0][1]}
+  else{const lim=live[0]-{'1M':31,'6M':183,'1A':366,'5A':1830}[r]*86400;pts=(g.jours||[]).filter(p=>p[0]>=lim);
+    if(!pts.length||live[0]>pts[pts.length-1][0]+3600)pts.push(live);if(r==='5A')pts=reduirePts(pts,300);prev=pts[0][1]}
+  if(pts.length<2)return null;
+  return {pts,prev,dom,haut:null,bas:null,seance:g.crypto?null:g.seance,devise:g.devise,maj:g.heure?g.heure*1000:Date.parse(g.maj),src:'veille',crypto:!!g.crypto}}
+async function grCharger(silencieux){const nom=GR.nom,r=GR.r,q=infoCo(nom);if(!q)return;const jeton=++GR.jeton;const z=$('#gZone');
+  if(!silencieux)z.classList.add('charge');let d=null;const crypto=q.periode==='24 h';
+  try{if(crypto&&Date.now()-GR.binanceKO>6e5){try{d=await depuisBinance(q,r)}catch(e){GR.binanceKO=Date.now()}}
+    if(!crypto&&RELAIS&&Date.now()-GR.relaisKO>6e5){try{d=await depuisRelais(q,r)}catch(e){GR.relaisKO=Date.now()}}
+    if(!d){try{d=await depuisVeille(q,r)}catch(e){}}}
+  finally{if(jeton===GR.jeton)z.classList.remove('charge')}
+  if(jeton!==GR.jeton||nom!==GR.nom||r!==GR.r)return;
+  const vide=$('#gVide');
+  if(!d){GR.d=null;vide.textContent='Courbe indisponible pour le moment.';vide.hidden=false;$('#gSvg').style.visibility='hidden';grEtat();grPlanifier();return}
+  vide.hidden=true;$('#gSvg').style.visibility='';GR.d=d;grDessiner(!silencieux);if(!GR.scrub)grEntete();grEtat();grStats();grCarte();
+  if(d.src==='binance')grWS(q);else grFermerWS();grPlanifier()}
+function grPlanifier(){clearTimeout(GR.timer);if(!GR.nom||document.visibilityState!=='visible'||vue!=='viewFeed')return;const d=GR.d;let ms=120000;
+  if(d&&d.src==='relais')ms=grOuvert()?(GR.r==='1J'?15000:60000):300000;else if(d&&d.src==='binance')ms=GR.ws?60000:10000;
+  GR.timer=setTimeout(()=>grCharger(true),ms)}
+/* Binance en continu : un prix par seconde */
+function grWS(q){const p=paireBinance(q).toLowerCase();if(GR.ws&&GR.ws._p===p)return;grFermerWS();
+  const urls=['wss://data-stream.binance.vision/ws/'+p+'@miniTicker','wss://stream.binance.com:9443/ws/'+p+'@miniTicker'];let i=0;
+  const essai=()=>{if(i>=urls.length||!GR.nom)return;let ws;try{ws=new WebSocket(urls[i++])}catch(e){essai();return}ws._p=p;GR.ws=ws;let recu=false;
+    ws.onmessage=ev=>{recu=true;let m;try{m=JSON.parse(ev.data)}catch(e){return}const c=+m.c;if(c>0&&GR.d&&GR.d.src==='binance')grTick(c,(m.E||Date.now())/1000,+m.o,+m.h,+m.l)};
+    ws.onclose=()=>{if(GR.ws!==ws)return;GR.ws=null;if(!recu)essai();else grPlanifier()}};
+  essai()}
+function grFermerWS(){const w=GR.ws;GR.ws=null;if(w){w.onclose=null;w.onmessage=null;try{w.close()}catch(e){}}}
+function grTick(c,t,o,h,l){const d=GR.d,p=d.pts,der=p[p.length-1];const pas=(der[0]-p[0][0])/Math.max(1,p.length-1);
+  if(t-der[0]>=pas)p.push([Math.floor(t),c]);else der[1]=c;
+  if(GR.r==='1J'){const lim=t-86400;while(p.length>3&&p[0][0]<lim)p.shift();d.dom=[lim,t];if(o>0)d.prev=o;if(h>0)d.haut=h;if(l>0)d.bas=l}
+  d.maj=Date.now();
+  if(!GR.prevu)GR.prevu=setTimeout(()=>{GR.prevu=0;if(GR.d!==d)return;grDessiner(false);if(!GR.scrub)grEntete();grEtat();grStats();grCarte()},700)}
+function grOuvert(){const d=GR.d;if(!d)return false;if(d.crypto)return true;const x=d.seance,now=Date.now()/1000;return !!x&&now>=x[0]&&now<=x[1]}
+function grTicks(p,xs,temps,t0,t1,W){const out=[],r=GR.r;
+  if(temps){const span=t1-t0,pas=span>14*3600?6:span>7*3600?2:1;const d=new Date(t0*1000);d.setMinutes(0,0,0);
+    for(let k=0;k<30;k++){d.setHours(d.getHours()+1);const t=d.getTime()/1000;if(t>=t1)break;if(d.getHours()%pas)continue;out.push([(t-t0)/(t1-t0)*W,d.getHours()+' h'])}}
+  else{let prec=null;for(let i=0;i<p.length;i++){const d=new Date(p[i][0]*1000);let k,lab;
+    if(r==='5J'){k=d.toDateString();lab=d.toLocaleDateString('fr-FR',{weekday:'short'})}
+    else if(r==='1M'){const lu=new Date(d);lu.setDate(d.getDate()-((d.getDay()+6)%7));k=lu.toDateString();lab=d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}
+    else if(r==='6M'||r==='1A'){k=d.getFullYear()+'-'+d.getMonth();lab=d.toLocaleDateString('fr-FR',{month:'short'})}
+    else{k=String(d.getFullYear());lab=k}
+    if(prec!==null&&k!==prec)out.push([xs[i],lab]);prec=k}}
+  const res=[];for(const t of out){if(t[0]<16||t[0]>W-8)continue;if(res.length&&t[0]-res[res.length-1][0]<54)continue;res.push(t)}return res}
+function grDessiner(animer){const d=GR.d,z=$('#gZone');if(!d)return;const W=Math.round(z.clientWidth),H=Math.round(z.clientHeight);if(W<40||H<40)return;
+  const padT=12,padB=22,padR=46,Wp=W-padR,ph=H-padT-padB,p=d.pts,n=p.length;const temps=GR.r==='1J'&&!!d.dom;const t0=temps?d.dom[0]:0,t1=temps?d.dom[1]:1;
+  const xs=p.map((q,i)=>temps?Math.max(0,Math.min(Wp,(q[0]-t0)/((t1-t0)||1)*Wp)):i/(n-1)*Wp);
+  let mn=Infinity,mx=-Infinity;for(const q of p){if(q[1]<mn)mn=q[1];if(q[1]>mx)mx=q[1]}
+  const ref=GR.r==='1J'?d.prev:null;if(ref){mn=Math.min(mn,ref);mx=Math.max(mx,ref)}
+  const marge=(mx-mn)*.12||Math.abs(mx)*.01||1,lo=mn-marge,hi=mx+marge,Y=v=>padT+(hi-v)/(hi-lo)*ph;
+  const ys=p.map(q=>Y(q[1]));GR.ech={xs,ys,W:Wp};
+  const col=p[n-1][1]>=(d.prev??p[0][1])?'var(--up)':'var(--down)';
+  let l='';for(let i=0;i<n;i++)l+=(i?'L':'M')+xs[i].toFixed(1)+' '+ys[i].toFixed(1);const bas=(H-padB).toFixed(1);
+  const svg=$('#gSvg');svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  let g='';for(const v of [mx,(mx+mn)/2,mn]){const y=Y(v);g+='<line class="g-gr" x1="0" x2="'+W+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'"/><text class="g-ty" x="'+(W-2)+'" y="'+(y-4).toFixed(1)+'" text-anchor="end">'+fmtNb(v)+'</text>'}
+  $('#gGrille').innerHTML=g;
+  let tx='';for(const [x,lab] of grTicks(p,xs,temps,t0,t1,Wp))tx+='<text class="g-tx" x="'+x.toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle">'+lab+'</text>';$('#gX').innerHTML=tx;
+  const b=$('#gBase');if(ref){const y=Y(ref).toFixed(1);b.setAttribute('x1','0');b.setAttribute('x2',Wp);b.setAttribute('y1',y);b.setAttribute('y2',y);b.removeAttribute('hidden')}else b.setAttribute('hidden','');
+  const li=$('#gLigne'),ai=$('#gAire');li.setAttribute('d',l);li.style.stroke=col;ai.setAttribute('d',l+'L'+xs[n-1].toFixed(1)+' '+bas+'L'+xs[0].toFixed(1)+' '+bas+'Z');
+  $('#gS1').style.stopColor=col;$('#gS2').style.stopColor=col;
+  for(const c of [$('#gFin'),$('#gHalo')]){c.setAttribute('cx',xs[n-1].toFixed(1));c.setAttribute('cy',ys[n-1].toFixed(1));c.style.fill=col}
+  $('#gPt').style.fill=col;$('#gCur').setAttribute('y1',padT);$('#gCur').setAttribute('y2',bas);
+  $('#gHalo').classList.toggle('vif',grOuvert()&&Date.now()-d.maj<150000);
+  if(animer&&!reduit()){try{const len=li.getTotalLength();li.style.transition='none';li.style.strokeDasharray=len;li.style.strokeDashoffset=len;li.getBoundingClientRect();
+      li.style.transition='stroke-dashoffset .9s cubic-bezier(.3,.7,.2,1)';li.style.strokeDashoffset='0';clearTimeout(li._t);li._t=setTimeout(()=>{li.style.strokeDasharray='';li.style.strokeDashoffset='';li.style.transition=''},950)}catch(e){}
+    ai.style.transition='none';ai.style.opacity='0';ai.getBoundingClientRect();ai.style.transition='opacity .7s .25s';ai.style.opacity='1'}
+  if(GR.scrub&&GR.px!=null)grScrub({clientX:GR.px})}
+function grQuand(t){const d=new Date(t*1000);if(GR.r==='1J')return fmtH(t);
+  if(GR.r==='5J'||GR.r==='1M')return d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' · '+fmtH(t);
+  return d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}
+function grLibelle(){const d=GR.d;if(GR.r!=='1J')return LIB_PLAGE[GR.r];if(d.crypto)return'Sur 24 h';
+  const j=new Date((d.dom?d.dom[0]:d.pts[0][0])*1000);
+  return(j.toDateString()===new Date().toDateString()?'Aujourd\'hui':'Séance du '+j.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+' · depuis la clôture précédente'}
+function grEntete(pt){const d=GR.d;if(!d)return;const l=d.pts[d.pts.length-1],p=pt?pt[1]:l[1],ref=d.prev??d.pts[0][1];
+  $('#gPx').textContent=fmtPx2(p,d.devise);const v=$('#gVar');
+  if(ref){const dv=p-ref;v.textContent=(dv>0?'+':dv<0?'−':'')+fmtNb(Math.abs(dv),2)+' ('+fmtPct(dv/ref*100)+')';v.className='g-var '+(dv>0?'up':dv<0?'down':'')}else{v.textContent='';v.className='g-var'}
+  $('#gQuand').textContent=pt?grQuand(pt[0]):grLibelle()}
+function grEtat(){const d=GR.d,e=$('#gEtat'),t=$('#gEtatTxt');if(!d){e.className='g-etat';t.textContent='Indisponible';$('#gSrc').textContent='';return}
+  const age=(Date.now()-d.maj)/60000;let c,x;
+  if(!grOuvert()){c='ferme';x='Marché fermé'}else if(age<2.5){c='direct';x='En direct'}
+  else{c='differe';x='Différé de '+(age<90?Math.round(age)+' min':Math.round(age/60)+' h')}
+  e.className='g-etat '+c;t.textContent=x;$('#gHalo').classList.toggle('vif',c==='direct');
+  const via={relais:'Yahoo Finance, en direct',binance:'Binance, en temps réel',veille:'Yahoo Finance, relevé par la veille'}[d.src];
+  const m=new Date(d.maj),auj=m.toDateString()===new Date().toDateString();
+  $('#gSrc').textContent='Source : '+via+' · dernier cours '+(auj?'à ':'le '+m.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' à ')+fmtH(d.maj/1000)+'.'}
+function grStats(){const d=GR.d,b=$('#gStats');if(!d){b.replaceChildren();return}let mn=Infinity,mx=-Infinity;for(const q of d.pts){mn=Math.min(mn,q[1]);mx=Math.max(mx,q[1])}
+  if(GR.r==='1J'){if(d.haut!=null)mx=Math.max(mx,d.haut);if(d.bas!=null)mn=Math.min(mn,d.bas)}
+  const ref=d.prev??d.pts[0][1],der=d.pts[d.pts.length-1][1];
+  const items=GR.r==='1J'?(d.crypto?[['Il y a 24 h',fmtNb(ref)],['Plus haut',fmtNb(mx)],['Plus bas',fmtNb(mn)],['Variation',fmtPct((der-ref)/ref*100)]]
+    :[['Début',fmtNb(d.pts[0][1])],['Plus haut',fmtNb(mx)],['Plus bas',fmtNb(mn)],['Clôture préc.',ref?fmtNb(ref):'–']])
+    :[['Début',fmtNb(d.pts[0][1])],['Plus haut',fmtNb(mx)],['Plus bas',fmtNb(mn)],['Variation',fmtPct((der-ref)/ref*100)]];
+  b.replaceChildren(...items.map(([k,v])=>{const e=el('div');e.append(el('span',null,k),el('b',null,v));return e}))}
+function grCarte(){const d=GR.d;if(!d||GR.r!=='1J')return;const b=$('#cards .co[aria-pressed="true"]');if(!b||b.dataset.nom!==GR.nom)return;
+  const l=d.pts[d.pts.length-1][1],px=b.querySelector('.px'),v=b.querySelector('.var');if(px)px.textContent=fmtPx(l,d.devise);
+  if(v&&d.prev){const pc=(l-d.prev)/d.prev*100;v.textContent=fmtPct(pc);v.className='var '+(pc>0?'up':pc<0?'down':'flat')}}
+function grScrub(e){const E=GR.ech,d=GR.d;if(!E||!d)return;const r=$('#gZone').getBoundingClientRect();const x=Math.max(0,Math.min(E.W,e.clientX-r.left));GR.px=e.clientX;
+  let lo=0,hi=E.xs.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(E.xs[m]<x)lo=m;else hi=m}const i=x-E.xs[lo]<E.xs[hi]-x?lo:hi;
+  GR.scrub=true;const cur=$('#gCur'),pt=$('#gPt');cur.setAttribute('x1',E.xs[i]);cur.setAttribute('x2',E.xs[i]);pt.setAttribute('cx',E.xs[i]);pt.setAttribute('cy',E.ys[i]);
+  cur.removeAttribute('hidden');pt.removeAttribute('hidden');$('#graph').classList.add('scrub');grEntete(d.pts[i])}
+function grFinScrub(){if(!GR.scrub)return;GR.scrub=false;GR.px=null;$('#gCur').setAttribute('hidden','');$('#gPt').setAttribute('hidden','');$('#graph').classList.remove('scrub');grEntete()}
+function grPreparer(q,nom){const g=$('#graph');g.style.setProperty('--c',colors[nom]||'var(--accent)');$('#gBadge').textContent=initials(nom);$('#gNom').textContent=nom;
+  $('#gSym').textContent=q.symbole+(q.periode==='24 h'?' · marché continu':'');$('#gPx').textContent='—';$('#gVar').textContent='';$('#gQuand').textContent='Chargement…';
+  $('#gStats').replaceChildren();$('#gSrc').textContent='';$('#gEtat').className='g-etat';$('#gEtatTxt').textContent='…';$('#gVide').hidden=true;
+  $('#gLigne').setAttribute('d','');$('#gAire').setAttribute('d','');$('#gGrille').innerHTML='';$('#gX').innerHTML='';$('#gBase').setAttribute('hidden','');grFinScrub()}
+/* ouvre la courbe de l'entreprise choisie, la ferme sinon */
+function majGraph(){const q=state.co&&data?infoCo(state.co):null,w=$('#gwrap');
+  if(!q){if(GR.nom){GR.nom=null;GR.d=null;GR.jeton++;clearTimeout(GR.timer);grFermerWS()}w.classList.remove('ouvert');w.setAttribute('aria-hidden','true');return}
+  w.classList.add('ouvert');w.setAttribute('aria-hidden','false');
+  if(GR.nom!==state.co){GR.nom=state.co;GR.d=null;grFermerWS();grPreparer(q,state.co);grCharger(false)}}
+function grPause(){clearTimeout(GR.timer);grFermerWS()}
+function grReprendre(){if(GR.nom&&vue==='viewFeed'&&document.visibilityState==='visible')grCharger(true)}
+
 /* ---------- filtres : mise à jour sur place, sans saut de page ---------- */
 function barNaturel(){const b=$('#bar');b.style.position='relative';const t=b.getBoundingClientRect().top+scrollY;b.style.position='';return t}
 function majFiltres(ancre,o){o=o||{};if(!data)return;const arts=allArticles(data);const hb=hautBarre();
@@ -719,7 +939,7 @@ function majFiltres(ancre,o){o=o||{};if(!data)return;const arts=allArticles(data
   renderFeed(arts);anim($('#feed'));
   if(collee)window.scrollTo(0,barNaturel()-hb);
   else if(avant!=null&&ancre.isConnected){const d=ancre.getBoundingClientRect().top-avant;if(Math.abs(d)>1)window.scrollBy(0,d)}
-  majJump()}
+  majJump();majGraph()}
 function montrerCarte(b,comp){const box=$('#cards');if(box.scrollWidth<=box.clientWidth+2)return;const g=parseFloat(getComputedStyle(box).scrollPaddingLeft)||0;
   const l=b.offsetLeft-g,r=b.offsetLeft+b.offsetWidth;if(l<box.scrollLeft-1||r>box.scrollLeft+box.clientWidth-g+1)box.scrollTo({left:Math.max(0,l),behavior:comp||lisse()})}
 function choisirCo(nom,b){state.co=state.co===nom?'':nom;prefs.co=state.co;savePrefs();state.limit=100;
@@ -748,6 +968,7 @@ async function route(){const cible=VUES[location.hash]||'viewFeed';const avant=v
   if(cible==='viewAll')renderAll();
   window.scrollTo(0,fil&&avant!==null?posFil:0);if(fil)depuisFil=false;
   if(fil&&majAuRetour){majAuRetour=false;majFiltres(null,{mots:true});const sel=$('#cards .co[aria-pressed="true"]');if(sel)montrerCarte(sel)}
+  if(fil)grReprendre();else grPause();
   majJump();
   if(cible==='viewSettings'){renderSettings();if(token()){const r=await loadSettingsApi().catch(()=>({status:0}));if(r!==true){const m=$('#saveMsg');m.className='msg err';m.textContent=errText(r.status||0)}renderSettings();renderBanner()}}}
 window.addEventListener('hashchange',route);
@@ -758,10 +979,18 @@ $('#more').onclick=()=>{state.limit+=100;renderFeed(allArticles(data))};
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&vue==='viewFeed'){e.preventDefault();$('#q').focus()}});
 const markSeen=()=>{if(data&&data.maj){prefs.seen=data.maj;savePrefs()}};
 $('#readAll').onclick=()=>{markSeen();location.reload()};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')markSeen();else{load(false);loadSettingsPublic()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){markSeen();grPause()}else{load(false);loadSettingsPublic();grReprendre()}});
 window.addEventListener('pagehide',markSeen);
 setInterval(()=>{if(document.visibilityState==='visible'&&location.hash!=='#reglages')load(false)},3*60*1000);
-setInterval(()=>{if(data){setLive(data.maj);for(const s of $$('.when .ago'))s.textContent=court(s.dataset.d)}},60*1000);
+setInterval(()=>{if(data){setLive(data.maj);for(const s of $$('.when .ago'))s.textContent=court(s.dataset.d)}if(GR.d)grEtat()},60*1000);
+/* courbe : période, glisser le doigt pour lire un cours, redessin à la bonne taille */
+for(const b of $$('#gRange button')){b.setAttribute('aria-pressed',b.dataset.r===GR.r);
+  b.onclick=()=>{if(GR.r===b.dataset.r)return;GR.r=b.dataset.r;prefs.gr=GR.r;savePrefs();for(const x of $$('#gRange button'))x.setAttribute('aria-pressed',x===b);
+    if(window.ResizeObserver)segThumb($('#gRange'));grFinScrub();grCharger(false)}}
+(()=>{const z=$('#gZone');z.addEventListener('pointerdown',e=>{if(e.button>0)return;grScrub(e)});
+  z.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||GR.scrub)grScrub(e)});
+  for(const t of ['pointerup','pointercancel','pointerleave'])z.addEventListener(t,grFinScrub);
+  if(window.ResizeObserver)new ResizeObserver(()=>{if(GR.d)grDessiner(false)}).observe(z)})();
 $('#jump').onclick=()=>window.scrollTo({top:barNaturel()-hautBarre(),behavior:lisse()});
 if('IntersectionObserver' in window)new IntersectionObserver(es=>{filVisible=es[es.length-1].isIntersecting;majJump()},{rootMargin:'0px 0px -90px 0px'}).observe($('#feed'));
 if('ResizeObserver' in window){const ro=new ResizeObserver(()=>$$('.seg').forEach(segThumb));$$('.seg').forEach(s=>ro.observe(s))}
@@ -796,7 +1025,7 @@ const TUTO_VU='veille-tuto-v1';
 const ETAPES=[
   {t:'Bienvenue dans ta veille 👋',x:'Toutes les 10 minutes, la veille lit l\'actualité de tes entreprises, en français et en anglais, et t\'alerte sur Telegram et ntfy quand une info importante tombe. Voici l\'appli en une minute.'},
   {s:'#live',t:'En direct',x:'Ce point indique la fraîcheur des données : vert quand la dernière mise à jour a moins de 20 minutes, orange au-delà, rouge si la veille ne tourne plus.'},
-  {s:'#cards',t:'Tes entreprises',x:'Pour chacune : le cours (différé), sa variation, le nombre d\'articles en 24 h et la tendance du « buzz ». Le badge orange compte les infos importantes. Touche une carte : elle s\'illumine et toute l\'appli se concentre sur elle. Touche-la à nouveau pour tout revoir.',m:' « Tout », à droite du titre, les montre toutes sur une seule page.'},
+  {s:'#cards',t:'Tes entreprises',x:'Pour chacune : le cours (différé), sa variation, le nombre d\'articles en 24 h et la tendance du « buzz ». Le badge orange compte les infos importantes. Touche une carte : elle s\'illumine, sa courbe s\'ouvre juste en dessous (glisse le doigt dessus pour lire un cours) et toute l\'appli se concentre sur elle. Touche-la à nouveau pour tout revoir.',m:' « Tout », à droite du titre, les montre toutes sur une seule page.'},
   {s:'#words',t:'Les mots du moment',x:'Les sujets qui reviennent le plus depuis 24 h (ceux de l\'entreprise choisie si tu en as touché une). Touche un mot pour filtrer le fil.'},
   {s:'#une',t:'À la une',x:'Les infos importantes des dernières 24 h, repérées par des mots-clés : résultats, rachat, procès, enquête, changement de dirigeant…'},
   {s:'#bar',t:'Chercher et filtrer',x:'Cherche un mot (raccourci : touche /), n\'affiche que les infos importantes ou tes favoris, et choisis la langue.'},
