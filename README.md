@@ -23,7 +23,8 @@ En plus de Google Actualités, la veille lit les annonces des entreprises elles-
 
 ## Tutoriel
 
-La page présente un tutoriel à la première visite. Le bouton « ? » en bas à droite le relance.
+La page présente un tutoriel à la première visite. Le bouton « ? » en bas à droite le relance. Dans le tutoriel, glisser vers la gauche passe à l'étape suivante, vers la droite revient à la précédente.
+Dans les réglages, « Retour » en haut à gauche ou un glissement de gauche à droite ramène aux infos.
 
 ## Modifier la liste des entreprises ou les mots-clés
 
