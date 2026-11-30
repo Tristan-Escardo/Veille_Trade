@@ -59,7 +59,7 @@ h1,h2,h3{margin:0;font-family:var(--d);letter-spacing:-.015em;line-height:1.12;t
 .topbar.ombre{box-shadow:0 10px 24px -18px rgba(0,0,0,.55)}
 .back{padding-left:7px}
 .back svg{width:17px;height:17px;stroke-width:2.2}
-.en-reglages .brand{display:none}
+.en-vue .brand,.en-vue .fresh{display:none}
 .topbar .wrap{display:flex;align-items:center;gap:12px;height:56px}
 .brand{display:flex;align-items:center;gap:9px;text-decoration:none;font:800 1.05rem var(--d);letter-spacing:-.02em}
 .brand svg{width:28px;height:28px;flex:none}
@@ -120,6 +120,29 @@ h1,h2,h3{margin:0;font-family:var(--d);letter-spacing:-.015em;line-height:1.12;t
 .trend{font:600 .72rem var(--m)}
 .co-last{font-size:.8rem;color:var(--muted);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
 .noprice{font-size:.78rem;color:var(--muted)}
+#tCards h2{margin-right:auto}
+.tout-lien{display:none;align-items:center;gap:1px;align-self:center;padding:4px 7px 4px 11px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font:700 .8rem var(--f);text-decoration:none;white-space:nowrap;transition:transform .2s cubic-bezier(.3,1.5,.5,1)}
+.tout-lien svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tout-lien:active{transform:scale(.92);transition-duration:.08s}
+@media (max-width:640px){.tout-lien{display:inline-flex}#coursNote{display:none}}
+
+/* ---- page « toutes tes entreprises » ---- */
+.all{display:flex;flex-direction:column;gap:6px;margin-top:22px;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+.all h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.2rem);font-weight:800}
+.all-sub{margin:0;color:var(--muted);font-size:.92rem}
+.all-tri{display:flex;align-items:center;gap:10px;margin:12px 0 10px;font-size:.82rem;color:var(--muted)}
+.all-hint{margin:14px 0 0;font-size:.84rem;color:var(--muted)}
+/* sur téléphone : grille de 2 colonnes, cartes en version compacte */
+@media (max-width:640px){
+  .cards.tout{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-columns:auto;gap:14px 10px;overflow:visible;margin:0;padding:6px 0 10px;scroll-snap-type:none}
+  .tout .co{padding:12px;gap:8px;border-radius:14px}
+  .tout .co-h{flex-wrap:wrap;gap:6px 8px}
+  .tout .badge{width:30px;height:30px;border-radius:9px;font-size:.74rem}
+  .tout .co-n{order:3;flex-basis:100%;font-size:.95rem}
+  .tout .co-p{flex-direction:column;align-items:flex-start;gap:6px;min-height:0}
+  .tout .px{font-size:1.02rem}
+  .tout .co-b{flex-wrap:wrap;gap:2px 6px;font-size:.74rem}
+  .tout .co-last{display:none}}
 
 /* ---- à la une ---- */
 .une{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
@@ -264,11 +287,12 @@ footer{margin:32px 0 calc(40px + env(safe-area-inset-bottom,0px));font-size:.8re
 .intro .item.ent,.anim .item.ent{animation:monte .42s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 22ms)}
 .intro .item.ent{animation-delay:calc(200ms + var(--i,0) * 22ms)}
 .anim .day,.anim>.empty,.anim>.empty-une,.anim>.noprice{animation:fondu .35s backwards}
+.vue-d .tout .co{animation:monte .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(160ms + var(--i,0) * 45ms)}
 .vue-d{animation:vueD .36s cubic-bezier(.2,.8,.2,1)}
 .vue-g{animation:vueG .36s cubic-bezier(.2,.8,.2,1)}
-.vue-d .settings>*{animation:monte .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(60ms + var(--i,0) * 40ms)}
-#viewSettings{touch-action:pan-y;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .32s}
-#viewSettings.drag{transition:none}
+.vue-d .settings>*,.vue-d .all>*{animation:monte .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(60ms + var(--i,0) * 40ms)}
+#viewSettings,#viewAll{touch-action:pan-y;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .32s}
+#viewSettings.drag,#viewAll.drag{transition:none}
 .swipe{position:fixed;left:max(10px,env(safe-area-inset-left,0px));top:50%;z-index:30;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--muted);border:1px solid var(--line);box-shadow:var(--shadow);
   opacity:0;transform:translate(-30px,-50%) scale(.6);pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.2,.8,.2,1),background .2s,color .2s,border-color .2s}
 .swipe.drag{transition:background .2s,color .2s,border-color .2s}
@@ -311,7 +335,7 @@ footer{margin:32px 0 calc(40px + env(safe-area-inset-bottom,0px));font-size:.8re
     </div>
     <div class="banner" id="banner" hidden></div>
 
-    <div class="sec-t" id="tCards"><h2>Tes entreprises</h2><span id="coursNote"></span></div>
+    <div class="sec-t" id="tCards"><h2>Tes entreprises</h2><span id="coursNote"></span><a class="tout-lien" href="#entreprises" id="toAll" aria-label="Voir toutes tes entreprises">Tout<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
     <div class="cards" id="cards" role="group" aria-label="Entreprises"></div>
 
     <div class="sec-t" id="tWords"><h2>Les mots du moment</h2><span id="wordsNote">Ce qui revient le plus depuis 24 h</span></div>
@@ -340,6 +364,21 @@ footer{margin:32px 0 calc(40px + env(safe-area-inset-bottom,0px));font-size:.8re
       Titres issus de Google Actualités, vérifiés toutes les 10 minutes ; titres anglais traduits automatiquement (traduction approximative). Cours différés, source Yahoo Finance, à titre indicatif.
       Rien ici n'est un conseil d'investissement : vérifie toujours l'article d'origine.
     </footer>
+  </section>
+
+  <!-- ===== TOUTES LES ENTREPRISES ===== -->
+  <section id="viewAll" hidden>
+    <div class="all">
+      <h1>Tes entreprises</h1>
+      <p class="all-sub" id="allSub"></p>
+      <div class="all-tri"><span>Trier</span><div class="seg" id="tri" role="group" aria-label="Trier les entreprises">
+        <button type="button" data-t="" aria-pressed="true">Habituel</button>
+        <button type="button" data-t="var" aria-pressed="false">Variation</button>
+        <button type="button" data-t="buzz" aria-pressed="false">Articles</button>
+      </div></div>
+      <div class="cards tout" id="cardsAll" role="group" aria-label="Toutes tes entreprises"></div>
+      <p class="all-hint">Touche une entreprise pour ne voir que ses infos ; touche-la à nouveau pour tout revoir.</p>
+    </div>
   </section>
 
   <!-- ===== RÉGLAGES ===== -->
@@ -433,7 +472,7 @@ const LS='veille-v1', LS_TOKEN='veille-gh-token', LS_SET='veille-reglages-local'
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const jget=(k,d)=>{try{return JSON.parse(store.get(k,'null'))??d}catch(e){return d}};
 let prefs=jget(LS,{});const savePrefs=()=>store.set(LS,JSON.stringify(prefs));
-const state={co:prefs.co||'',lang:prefs.lang||'',kind:prefs.kind||'',q:'',limit:100};
+const state={co:prefs.co||'',lang:prefs.lang||'',kind:prefs.kind||'',q:'',limit:100,tri:prefs.tri||''};
 const lastSeen=prefs.seen||null;let premierRendu=true;
 let favs=jget(LS_FAV,{});let lus=new Set(jget(LS_LU,[]));
 let data=null,cours=null,stats=null,colors={},shownIds=null,pending=null;
@@ -571,7 +610,7 @@ function render(){if(!data)return;const arts=allArticles(data);setLive(data.maj)
   if(nNew){sm.append(el('b',null,nNew+' nouvelle'+(nNew>1?'s':'')+' info'+(nNew>1?'s':'')),' depuis ta dernière visite')}else sm.append(lastSeen?'Rien de nouveau depuis ta dernière visite':'Voici l\'essentiel de ta veille');
   sm.append(' · ',el('b',null,String(nImp24)),' importante'+(nImp24>1?'s':'')+' en 24 h.');
   $('#readAll').hidden=!nNew;
-  renderCards(arts);renderUne(arts);renderWords(arts);renderFeed(arts);renderBanner();if(location.hash==='#reglages')renderSettings();
+  renderCards(arts);renderUne(arts);renderWords(arts);renderFeed(arts);renderBanner();if(location.hash==='#reglages')renderSettings();if(vue==='viewAll')renderAll();
   if(premierRendu){premierRendu=false;if(!reduit()){document.body.classList.add('intro');setTimeout(()=>document.body.classList.remove('intro'),1800)}
     const sel=$('#cards .co[aria-pressed="true"]');if(sel)montrerCarte(sel,'auto')}
   majJump()}
@@ -585,10 +624,8 @@ function sparkLine(vals,up){const w=110,h=36;const mn=Math.min(...vals),mx=Math.
 function sparkBars(vals,color){const w=110,h=36,n=vals.length,mx=Math.max(1,...vals),bw=w/n;const s=svgEl('svg',{class:'spark',viewBox:'0 0 '+w+' '+h,'aria-hidden':'true'});
   vals.forEach((v,i)=>{const bh=Math.max(2,(v/mx)*(h-4));s.append(svgEl('rect',{x:(i*bw+1.5).toFixed(1),y:(h-bh).toFixed(1),width:(bw-3).toFixed(1),height:bh.toFixed(1),rx:'2',fill:color,opacity:i===n-1?'1':'.45'}))});return s}
 function last7(nom){const st=stats&&stats[nom];const out=[];for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*864e5);const k=d.toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});out.push(st&&st[k]||0)}return out}
-function renderCards(arts){const box=$('#cards');const sl=box.scrollLeft;box.replaceChildren();const h24=H24();let i=0;
-  const cn=$('#coursNote');cn.textContent=cours&&cours.maj?'Cours différés · '+rel(cours.maj):'';
-  for(const c of data.entreprises||[]){const mine=arts.filter(a=>a.co===c.nom);const d24=mine.filter(a=>a.date>=h24);const imp=d24.filter(a=>a.important).length;
-    const b=el('button','co');b.type='button';b.dataset.nom=c.nom;b.style.setProperty('--c',colors[c.nom]);b.style.setProperty('--i',i++);b.setAttribute('aria-pressed',state.co===c.nom);
+function carte(c,arts,h24,i){const mine=arts.filter(a=>a.co===c.nom);const d24=mine.filter(a=>a.date>=h24);const imp=d24.filter(a=>a.important).length;
+    const b=el('button','co');b.type='button';b.dataset.nom=c.nom;b.style.setProperty('--c',colors[c.nom]);b.style.setProperty('--i',i);b.setAttribute('aria-pressed',state.co===c.nom);
     const head=el('div','co-h');head.append(el('span','badge',initials(c.nom)),el('span','co-n',c.nom));if(imp){const p=el('span','pill hot co-hot','!'+imp);p.title=imp+' info(s) importante(s) en 24 h';head.append(p)}
     const pr=el('div','co-p');const q=cours&&cours.cours&&cours.cours[c.nom];
     if(q&&typeof q.prix==='number'){const left=el('div');left.append(el('div','px',fmtPx(q.prix,q.devise)));
@@ -600,8 +637,28 @@ function renderCards(arts){const box=$('#cards');const sl=box.scrollLeft;box.rep
       if(moy>0&&isFinite(ratio)){const lab=ratio>=1.15?'↑ ×'+ratio.toLocaleString('fr-FR',{maximumFractionDigits:1}):ratio<=.85?'↓ ×'+ratio.toLocaleString('fr-FR',{maximumFractionDigits:1}):'≈ normal';
         const t=el('span','trend '+(ratio>=1.3?'up':ratio<=.7?'down':''),lab);t.title='24 dernières heures comparées à la moyenne des jours précédents';buzz.append(t)}}
     const last=el('div','co-last',mine[0]?titreDe(mine[0]):'Aucun article récent');
-    b.append(head,pr,buzz,last);b.onclick=()=>choisirCo(c.nom,b);box.append(b)}
+    b.append(head,pr,buzz,last);return b}
+function renderCards(arts){const box=$('#cards');const sl=box.scrollLeft;box.replaceChildren();const h24=H24();
+  const cn=$('#coursNote');cn.textContent=cours&&cours.maj?'Cours différés · '+rel(cours.maj):'';
+  (data.entreprises||[]).forEach((c,i)=>{const b=carte(c,arts,h24,i);b.onclick=()=>choisirCo(c.nom,b);box.append(b)});
   box.classList.toggle('has-sel',!!state.co);box.scrollLeft=sl}
+/* page « Tout » : toutes les entreprises suivies, triables ; les cartes glissent à leur nouvelle place */
+const variationDe=c=>{const q=cours&&cours.cours&&cours.cours[c.nom];return q&&typeof q.variation==='number'?q.variation:-Infinity};
+function renderAll(flip){if(!data)return;const box=$('#cardsAll'),arts=allArticles(data),h24=H24();
+  const avant=flip&&!reduit()?new Map($$('#cardsAll .co').map(b=>[b.dataset.nom,b.getBoundingClientRect()])):null;
+  const liste=[...(data.entreprises||[])];
+  if(state.tri==='var')liste.sort((a,b)=>variationDe(b)-variationDe(a));
+  else if(state.tri==='buzz'){const n=new Map(liste.map(c=>[c.nom,arts.filter(a=>a.co===c.nom&&a.date>=h24).length]));liste.sort((a,b)=>n.get(b.nom)-n.get(a.nom))}
+  box.replaceChildren();liste.forEach((c,i)=>{const b=carte(c,arts,h24,i);b.onclick=()=>choisirDepuisTout(c.nom);box.append(b)});
+  box.classList.toggle('has-sel',!!state.co);
+  const n=liste.length;$('#allSub').textContent=n+' entreprise'+(n>1?'s':'')+' suivie'+(n>1?'s':'')+(cours&&cours.maj?' · cours différés, '+rel(cours.maj):'');
+  for(const b of $$('#tri button'))b.setAttribute('aria-pressed',b.dataset.t===state.tri);if(window.ResizeObserver)segThumb($('#tri'));
+  if(avant)for(const b of $$('#cardsAll .co')){const r0=avant.get(b.dataset.nom);if(!r0||!b.animate)continue;const r1=b.getBoundingClientRect(),dx=r0.left-r1.left,dy=r0.top-r1.top;
+    if(Math.abs(dx)<1&&Math.abs(dy)<1)continue;const base=getComputedStyle(b).transform;
+    b.animate([{transform:'translate('+dx+'px,'+dy+'px) '+(base==='none'?'':base)},{transform:base==='none'?'translate(0px,0px)':base}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'})}}
+function choisirDepuisTout(nom){if(retour.enCours||choisirDepuisTout.t)return;state.co=state.co===nom?'':nom;prefs.co=state.co;savePrefs();state.limit=100;majAuRetour=true;
+  for(const b of $$('#cardsAll .co'))b.setAttribute('aria-pressed',b.dataset.nom===state.co);$('#cardsAll').classList.toggle('has-sel',!!state.co);
+  choisirDepuisTout.t=setTimeout(()=>{choisirDepuisTout.t=0;retour(false)},reduit()?0:340)}
 function renderUne(arts){const box=$('#une');box.replaceChildren();const top=arts.filter(a=>a.important&&a.date>=H24()&&(!state.co||a.co===state.co)).sort((x,y)=>(y.officiel?1:0)-(x.officiel?1:0)||(x.date<y.date?1:-1)).slice(0,4);
   if(!top.length){box.append(el('div','empty-une','Aucune info importante sur les dernières 24 h'+(state.co?' pour '+state.co:'')+'. Tout est calme.'));return}
   let i=0;for(const a of top){const l=el('a');l.style.setProperty('--i',i++);const u=safeUrl(a.lien);if(u){l.href=u;l.target='_blank';l.rel='noopener noreferrer'}l.style.setProperty('--c',colors[a.co]);
@@ -670,7 +727,7 @@ function choisirCo(nom,b){state.co=state.co===nom?'':nom;prefs.co=state.co;saveP
   if(state.co){montrerCarte(b);const t=$('#tCards').getBoundingClientRect().top;if(t>innerHeight*.4)window.scrollTo({top:scrollY+t-hautBarre()-6,behavior:lisse()})}}
 let filVisible=true;
 function majJump(){const j=$('#jump'),q=state.q.trim();
-  const ok=!!data&&!!(state.co||q)&&!filVisible&&location.hash!=='#reglages'&&$('#tour').hidden;
+  const ok=!!data&&!!(state.co||q)&&!filVisible&&vue==='viewFeed'&&$('#tour').hidden;
   if(ok){const n=state.n||0,parts=[n+' article'+(n>1?'s':'')];if(state.co)parts.push(state.co);if(q)parts.push('« '+q+' »');
     $('#jumpTxt').textContent=parts.join(' · ');j.style.setProperty('--c',state.co&&colors[state.co]||'var(--accent)')}
   j.classList.toggle('show',ok);j.tabIndex=ok?0:-1;j.setAttribute('aria-hidden',String(!ok))}
@@ -680,20 +737,25 @@ function segThumb(seg){const b=seg.querySelector('button[aria-pressed="true"]');
 
 /* ---------- navigation et événements ---------- */
 if('scrollRestoration' in history)history.scrollRestoration='manual';
-let vue=null,posFil=0,depuisFil=false;
-async function route(){const s=location.hash==='#reglages';const avant=vue;if(avant===s)return;vue=s;
-  if(s&&avant===false){posFil=scrollY;depuisFil=true}
-  const vs=$('#viewSettings');vs.style.transition=vs.style.transform=vs.style.opacity='';
-  $('#viewFeed').hidden=s;vs.hidden=!s;$('#toSettings').hidden=s;$('#toFeed').hidden=!s;document.body.classList.toggle('en-reglages',s);
-  if(avant!==null)entree(s?vs:$('#viewFeed'),s?'vue-d':'vue-g');
-  window.scrollTo(0,s||avant===null?0:posFil);if(!s)depuisFil=false;majJump();
-  if(s){renderSettings();if(token()){const r=await loadSettingsApi().catch(()=>({status:0}));if(r!==true){const m=$('#saveMsg');m.className='msg err';m.textContent=errText(r.status||0)}renderSettings();renderBanner()}}}
+const VUES={'#reglages':'viewSettings','#entreprises':'viewAll'};
+let vue=null,posFil=0,depuisFil=false,majAuRetour=false;
+async function route(){const cible=VUES[location.hash]||'viewFeed';const avant=vue;if(avant===cible)return;vue=cible;retour.enCours=false;
+  const fil=cible==='viewFeed';
+  if(!fil&&avant==='viewFeed'){posFil=scrollY;depuisFil=true}
+  for(const id of ['viewFeed','viewSettings','viewAll']){const v=$('#'+id);v.hidden=id!==cible;v.style.transition=v.style.transform=v.style.opacity=''}
+  $('#toSettings').hidden=!fil;$('#toFeed').hidden=fil;document.body.classList.toggle('en-vue',!fil);
+  if(avant!==null)entree($('#'+cible),fil?'vue-g':'vue-d');
+  if(cible==='viewAll')renderAll();
+  window.scrollTo(0,fil&&avant!==null?posFil:0);if(fil)depuisFil=false;
+  if(fil&&majAuRetour){majAuRetour=false;majFiltres(null,{mots:true});const sel=$('#cards .co[aria-pressed="true"]');if(sel)montrerCarte(sel)}
+  majJump();
+  if(cible==='viewSettings'){renderSettings();if(token()){const r=await loadSettingsApi().catch(()=>({status:0}));if(r!==true){const m=$('#saveMsg');m.className='msg err';m.textContent=errText(r.status||0)}renderSettings();renderBanner()}}}
 window.addEventListener('hashchange',route);
 let tq;$('#q').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{state.q=e.target.value;state.limit=100;majFiltres(null)},150)});
 for(const b of $$('#kind button'))b.onclick=()=>{state.kind=b.dataset.k;prefs.kind=state.kind;savePrefs();state.limit=100;majFiltres(null)};
 for(const b of $$('#lang button'))b.onclick=()=>{state.lang=b.dataset.l;prefs.lang=state.lang;savePrefs();state.limit=100;majFiltres(null)};
 $('#more').onclick=()=>{state.limit+=100;renderFeed(allArticles(data))};
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&location.hash!=='#reglages'){e.preventDefault();$('#q').focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&vue==='viewFeed'){e.preventDefault();$('#q').focus()}});
 const markSeen=()=>{if(data&&data.maj){prefs.seen=data.maj;savePrefs()}};
 $('#readAll').onclick=()=>{markSeen();location.reload()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')markSeen();else{load(false);loadSettingsPublic()}});
@@ -703,19 +765,21 @@ setInterval(()=>{if(data){setLive(data.maj);for(const s of $$('.when .ago'))s.te
 $('#jump').onclick=()=>window.scrollTo({top:barNaturel()-hautBarre(),behavior:lisse()});
 if('IntersectionObserver' in window)new IntersectionObserver(es=>{filVisible=es[es.length-1].isIntersecting;majJump()},{rootMargin:'0px 0px -90px 0px'}).observe($('#feed'));
 if('ResizeObserver' in window){const ro=new ResizeObserver(()=>$$('.seg').forEach(segThumb));$$('.seg').forEach(s=>ro.observe(s))}
-$$('.settings>*').forEach((e,i)=>e.style.setProperty('--i',i));
+$$('.settings>*').forEach((e,i)=>e.style.setProperty('--i',i));$$('.all>*').forEach((e,i)=>e.style.setProperty('--i',i));
+for(const b of $$('#tri button'))b.onclick=()=>{state.tri=b.dataset.t;prefs.tri=state.tri;savePrefs();renderAll(true)};
 let rafS=0;addEventListener('scroll',()=>{if(rafS)return;rafS=requestAnimationFrame(()=>{rafS=0;$('.topbar').classList.toggle('ombre',scrollY>4)})},{passive:true});
 /* pas de zoom : pincement (Safari) ; le double tap est coupé par le CSS (touch-action) */
 for(const t of ['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchstart',()=>{},{passive:true}); // active l'effet « appui » (:active) sur iPhone
 
-/* ---------- retour depuis les réglages : bouton en haut à gauche, Échap, ou glisser vers la droite ---------- */
-function retour(glisse){const v=$('#viewSettings');const go=()=>{if(depuisFil&&history.length>1)history.back();else location.hash=''};
+/* ---------- retour vers les infos (réglages, page « Tout ») : bouton en haut à gauche, Échap, ou glisser vers la droite ---------- */
+function retour(glisse){if(retour.enCours||vue==='viewFeed')return;retour.enCours=true;setTimeout(()=>{retour.enCours=false},1500);
+  const v=$('#'+vue);const go=()=>{if(depuisFil&&history.length>1)history.back();else location.hash=''};
   if(glisse&&!reduit()){v.style.transition='transform .2s ease-in,opacity .2s ease-in';v.style.transform='translateX('+Math.round(innerWidth*.7)+'px)';v.style.opacity='0';setTimeout(go,190)}
   else go()}
 $('#toFeed').onclick=e=>{e.preventDefault();retour(false)};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&location.hash==='#reglages'&&$('#tour').hidden)retour(false)});
-(()=>{const v=$('#viewSettings'),h=$('#swipe');let x0=0,y0=0,t0=0,dx=0,etat=0;const seuil=()=>Math.min(120,innerWidth*.3);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&vue!=='viewFeed'&&$('#tour').hidden)retour(false)});
+function gesteRetour(v){const h=$('#swipe');let x0=0,y0=0,t0=0,dx=0,etat=0;const seuil=()=>Math.min(120,innerWidth*.3);
   const remet=()=>{v.classList.remove('drag');h.classList.remove('drag','pret');h.style.opacity='';h.style.transform=''};
   const annule=()=>{if(etat===2){v.style.transform='';v.style.opacity=''}etat=0;remet()};
   v.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,textarea,select')){etat=0;return}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();dx=0;etat=1},{passive:true});
@@ -725,13 +789,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&location.hash==='#r
     h.style.opacity=String(p);h.style.transform='translate('+Math.round(-30+42*p)+'px,-50%) scale('+(.6+.4*p).toFixed(3)+')';h.classList.toggle('pret',p>=1)},{passive:true});
   v.addEventListener('touchend',()=>{if(etat!==2){etat=0;return}etat=0;const vite=dx/Math.max(1,Date.now()-t0)>.6;remet();
     if(dx>=seuil()||(vite&&dx>50))retour(true);else{v.style.transform='';v.style.opacity=''}},{passive:true});
-  v.addEventListener('touchcancel',annule,{passive:true})})();
+  v.addEventListener('touchcancel',annule,{passive:true})}
+gesteRetour($('#viewSettings'));gesteRetour($('#viewAll'));
 /* ---------- tutoriel interactif ---------- */
 const TUTO_VU='veille-tuto-v1';
 const ETAPES=[
   {t:'Bienvenue dans ta veille 👋',x:'Toutes les 10 minutes, la veille lit l\'actualité de tes entreprises, en français et en anglais, et t\'alerte sur Telegram et ntfy quand une info importante tombe. Voici l\'appli en une minute.'},
   {s:'#live',t:'En direct',x:'Ce point indique la fraîcheur des données : vert quand la dernière mise à jour a moins de 20 minutes, orange au-delà, rouge si la veille ne tourne plus.'},
-  {s:'#cards',t:'Tes entreprises',x:'Pour chacune : le cours (différé), sa variation, le nombre d\'articles en 24 h et la tendance du « buzz ». Le badge orange compte les infos importantes. Touche une carte : elle s\'illumine et toute l\'appli se concentre sur elle. Touche-la à nouveau pour tout revoir.'},
+  {s:'#cards',t:'Tes entreprises',x:'Pour chacune : le cours (différé), sa variation, le nombre d\'articles en 24 h et la tendance du « buzz ». Le badge orange compte les infos importantes. Touche une carte : elle s\'illumine et toute l\'appli se concentre sur elle. Touche-la à nouveau pour tout revoir.',m:' « Tout », à droite du titre, les montre toutes sur une seule page.'},
   {s:'#words',t:'Les mots du moment',x:'Les sujets qui reviennent le plus depuis 24 h (ceux de l\'entreprise choisie si tu en as touché une). Touche un mot pour filtrer le fil.'},
   {s:'#une',t:'À la une',x:'Les infos importantes des dernières 24 h, repérées par des mots-clés : résultats, rachat, procès, enquête, changement de dirigeant…'},
   {s:'#bar',t:'Chercher et filtrer',x:'Cherche un mot (raccourci : touche /), n\'affiche que les infos importantes ou tes favoris, et choisis la langue.'},
@@ -752,16 +817,16 @@ function tutoMontre(i,sens){etape=i;const e=etapes[i];if(!e){tutoFin();return}
   const tip=$('#tip');if(sens&&!reduit()){tip.classList.remove('va-next','va-prev','nope');void tip.offsetWidth;tip.classList.add('va-'+sens)}
   const cible=e.s&&document.querySelector(e.s);
   if(cible&&!/^#(live|toSettings|help)$/.test(e.s)){const r=cible.getBoundingClientRect();const haut=Math.min(r.height,innerHeight*.5);window.scrollTo({top:Math.max(0,scrollY+r.top-(innerHeight-haut)/2+(innerHeight>700?-60:0)),behavior:'auto'})}
-  $('#tStep').textContent='Étape '+(i+1)+' sur '+etapes.length;$('#tTitle').textContent=e.t;$('#tText').textContent=e.x+(i===0?(tactile?' Astuce : glisse vers la gauche pour avancer, vers la droite pour revenir.':' Astuce : les flèches ← → du clavier marchent aussi.'):'');
+  $('#tStep').textContent='Étape '+(i+1)+' sur '+etapes.length;$('#tTitle').textContent=e.t;$('#tText').textContent=e.x+(e.m&&matchMedia('(max-width:640px)').matches?e.m:'')+(i===0?(tactile?' Astuce : glisse vers la gauche pour avancer, vers la droite pour revenir.':' Astuce : les flèches ← → du clavier marchent aussi.'):'');
   const dots=$('#tDots');dots.replaceChildren(...etapes.map((_,k)=>el('i',k===i?'on':null)));
   $('#tPrev').hidden=i===0;$('#tSkip').hidden=!!e.fin;$('#tNext').textContent=e.fin?'C\'est parti':i===0?'Commencer':'Suivant';
   requestAnimationFrame(()=>{tutoPlace();$('#tNext').focus({preventScroll:true})})}
-function tutoDebut(){if(location.hash==='#reglages'){location.hash='';}
+function tutoDebut(){if(vue!=='viewFeed'){location.hash='';}
   etapes=ETAPES.filter(e=>!e.s||document.querySelector(e.s));$('#tour').hidden=false;document.body.style.overflow='hidden';majJump();tutoMontre(0)}
 function tutoFin(){$('#tour').hidden=true;document.body.style.overflow='';store.set(TUTO_VU,'1');window.scrollTo({top:0,behavior:'auto'});majJump()}
 function secoue(){const tip=$('#tip');tip.classList.remove('va-next','va-prev','nope');void tip.offsetWidth;tip.classList.add('nope')}
 $('#tNext').onclick=()=>tutoMontre(etape+1,'next');$('#tPrev').onclick=()=>tutoMontre(Math.max(0,etape-1),'prev');$('#tSkip').onclick=tutoFin;$('#veil').onclick=()=>{};
-$('#help').onclick=()=>setTimeout(tutoDebut,location.hash==='#reglages'?250:0);
+$('#help').onclick=()=>setTimeout(tutoDebut,vue!=='viewFeed'?250:0);
 $('#replay').onclick=()=>{location.hash='';setTimeout(tutoDebut,250)};
 document.addEventListener('keydown',e=>{if($('#tour').hidden)return;if(e.key==='Escape')tutoFin();else if(e.key==='ArrowRight')tutoMontre(etape+1,'next');else if(e.key==='ArrowLeft'){if(etape>0)tutoMontre(etape-1,'prev');else secoue()}});
 addEventListener('resize',()=>{if(!$('#tour').hidden)tutoPlace()});
@@ -774,7 +839,7 @@ addEventListener('resize',()=>{if(!$('#tour').hidden)tutoPlace()});
   tour.addEventListener('touchend',e=>{if(!on)return;on=false;lache();const t=e.changedTouches&&e.changedTouches[0];if(!t)return;const dx=t.clientX-x0,dy=t.clientY-y0;
     if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2){if(dx<0)tutoMontre(etape+1,'next');else if(etape>0)tutoMontre(etape-1,'prev');else secoue()}},{passive:true});
   tour.addEventListener('touchcancel',()=>{on=false;lache()},{passive:true})})();
-const premiereVisite=()=>{if(!store.get(TUTO_VU,null)&&location.hash!=='#reglages'&&data)setTimeout(tutoDebut,700)};
+const premiereVisite=()=>{if(!store.get(TUTO_VU,null)&&vue==='viewFeed'&&data)setTimeout(tutoDebut,700)};
 
 loadSettingsPublic();load(true).then(premiereVisite);route();
 })();
