@@ -80,7 +80,7 @@ mots_cles_importants = [
 # Communiqués officiels (salle de presse) : sujets d'entreprise qui déclenchent aussi une alerte
 mots_cles_officiels = [
   "CEO", "PDG", "board", "conseil d'administration", "directeur général", "nomme*", "nomination", "appoint*",
-  "names", "reinstate*", "results", "quarter", "trimestre", "semestre", "annual", "annuel*", "order*",
+  "reinstate*", "results", "quarter", "trimestre", "semestre", "annual", "annuel*", "order*",
   "commande*", "contract*", "contrat*", "agreement", "accord", "partnership", "partenariat", "investment",
   "investissement", "acquire*", "cession", "financial", "financier*", "assemblée générale", "AGM",
 ]

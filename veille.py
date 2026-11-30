@@ -305,6 +305,8 @@ class Filtre:
         self.officiels = compiler_mots_cles(reglages.get("mots_cles_officiels", []))
 
     def garder(self, a: dict) -> bool:
+        if len(re.sub(r"[\W_]+", "", a["titre"])) < 12 or a["titre"].lstrip().startswith("-"):
+            return False  # titre vide ou réduit au nom du site
         source = sans_accents(a.get("source", ""))
         if any(s in source for s in self.sources):
             return False
